@@ -7,3 +7,6 @@ next-env.d.ts
 *.xlsx
 *.log
 .vercel/
+.env
+*.py[cod]
+__pycache__/
