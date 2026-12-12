@@ -11,7 +11,7 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
   if (!isNew && !/^\d{1,12}$/.test(id)) notFound();
   const { categories, product, prices } = await getProductEditor(isNew ? null : id);
   if (!isNew && !product) notFound();
-  const availability = product?.availability_override == null ? "auto" : product.availability_override ? "available" : "unavailable";
+  const availability = product?.availability_override === false ? "unavailable" : "auto";
   return <>
     <Link className="back-link" href="/admin/productos">Volver a productos</Link>
     <div className="workspace-title">
@@ -31,7 +31,7 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
         <label>Color <input name="color" defaultValue={product?.color} maxLength={80} /></label>
         <label>Talla <input name="size" defaultValue={product?.size} maxLength={80} /></label>
         <label>Disponibilidad <select name="availability" defaultValue={availability}>
-          <option value="auto">Según existencias</option><option value="available">Disponible</option><option value="unavailable">Agotado</option>
+          <option value="auto">Según existencias</option><option value="unavailable">Deshabilitar compra</option>
         </select></label>
         <label>Precio de venta (COP) <input name="price" type="number" min="0" step=".01" required defaultValue={product?.price} /></label>
         <label>Precio de compra (COP) <input name="cost" type="number" min="0" step=".01" defaultValue={product?.cost} /></label>

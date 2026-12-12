@@ -5,4 +5,4 @@ export function proxy(request: NextRequest) {
   return refreshSession(request);
 }
 
-export const config = { matcher: ["/admin/:path*", "/acceso", "/media/:path*"] };
+export const config = { matcher: ["/admin/:path*", "/acceso", "/media/:path*", "/carrito/checkout", "/cuenta/:path*"] };

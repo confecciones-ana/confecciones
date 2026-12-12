@@ -21,7 +21,7 @@ npm.cmd run dev
 
 Abre [http://localhost:3000](http://localhost:3000). El catálogo queda vacío hasta publicar productos. Para probar el panel y guardar datos, completa estos pasos antes de iniciar o reiniciar el servidor.
 
-1. Crea o selecciona un proyecto Supabase. Aplica `backend/supabase/migrations/202611230001_fase_1.sql` en el editor SQL o con las migraciones de Supabase.
+1. Crea o selecciona un proyecto Supabase. Aplica las migraciones de `backend/supabase/migrations/` en orden. Si la base ya usa `202611230001_fase_1.sql`, aplica solo las migraciones pendientes.
 2. Crea la usuaria propietaria en **Authentication → Users** con correo confirmado. Copia su UUID y asígnale acceso en el editor SQL.
 
    ```sql
@@ -30,9 +30,12 @@ Abre [http://localhost:3000](http://localhost:3000). El catálogo queda vacío h
    ```
 
 3. En `frontend/.env.local`, completa `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` con la URL y la clave **publishable** del proyecto. Configura `NEXT_PUBLIC_SITE_URL` con la URL real de la aplicación al desplegar para que los enlaces de WhatsApp apunten al catálogo correcto.
-4. Entra en **Acceso propietaria**. En **Configuración** puedes ajustar el nombre, logo, color, teléfono, WhatsApp y medios de pago que quieres publicar.
+4. Abre [el acceso de propietaria](http://localhost:3000/acceso) para entrar al panel. En **Configuración** puedes ajustar el nombre, logo, color, teléfono, WhatsApp y medios de pago que quieres publicar.
+5. En Supabase Auth, configura el origen del sitio y permite la URL `/cuenta/confirmar` para el entorno que vas a usar. En local, usa `http://localhost:3000/cuenta/confirmar` y permite también la variante `http://localhost:3000/cuenta/confirmar?destino=pedido`.
 
 Las políticas de Supabase limitan las tablas privadas a las cuentas autorizadas. El catálogo usa vistas que exponen los campos públicos de productos publicados. El bucket de fotos permite leer como visitante únicamente las imágenes asociadas al catálogo publicado y el logo activo.
+
+El carrito guarda las prendas en el navegador. Al procesar el pedido se solicita la cuenta y el WhatsApp del cliente. Cuando se guarda la orden, aparece el enlace de WhatsApp para coordinar el pago y la entrega. En el panel, confirmar un pedido del catálogo descuenta las unidades disponibles. Los pagos se registran manualmente conforme se reciben.
 
 ## Verificación local
 

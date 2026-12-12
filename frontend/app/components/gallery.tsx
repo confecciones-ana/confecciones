@@ -1,26 +1,38 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { mediaUrl } from "@/lib/format";
+import styles from "./storefront.module.css";
 
 export function Gallery({ photos, name }: { photos: string[]; name: string }) {
-  const [zoom, setZoom] = useState<string | null>(null);
-  if (!photos.length) return <div className="photo-placeholder">Sin foto</div>;
+  const [selected, select] = useState(0);
+  const dialog = useRef<HTMLDialogElement>(null);
+  if (!photos.length) return <div className={styles.galleryHero}>Sin foto</div>;
+
+  const index = selected < photos.length ? selected : 0;
+  const image = mediaUrl(photos[index]);
+  const description = `${name}, foto ${index + 1} de ${photos.length}`;
+
   return (
-    <>
-      <div className="gallery" aria-label="Fotos del producto">
-        {photos.map((photo, index) => (
-          <button key={photo} type="button" onClick={() => setZoom(photo)} aria-label={`Ampliar foto ${index + 1}`}>
-            <img src={mediaUrl(photo)} alt={`${name}, foto ${index + 1}`} loading={index ? "lazy" : "eager"} />
-          </button>
-        ))}
-      </div>
-      {zoom && <dialog open className="zoom-dialog" aria-label="Foto ampliada" onKeyDown={(event) => {
-        if (event.key === "Escape") setZoom(null);
-      }}>
-        <button autoFocus type="button" className="button" onClick={() => setZoom(null)}>Cerrar foto</button>
-        <img src={mediaUrl(zoom)} alt={name} />
-      </dialog>}
-    </>
+    <div className={styles.gallery}>
+      <button className={styles.galleryHero} type="button" onClick={() => dialog.current?.showModal()} aria-label={`Ampliar ${description}`}>
+        <img src={image} alt={description} />
+      </button>
+      {photos.length > 1 && (
+        <div className={styles.galleryThumbs} role="group" aria-label="Fotos del producto">
+          {photos.map((photo, photoIndex) => (
+            <button key={`${photo}-${photoIndex}`} type="button" onClick={() => select(photoIndex)} aria-label={`Ver foto ${photoIndex + 1}`} aria-pressed={photoIndex === index}>
+              <img src={mediaUrl(photo)} alt="" loading="lazy" />
+            </button>
+          ))}
+        </div>
+      )}
+      <dialog ref={dialog} className={styles.zoom} aria-label="Foto ampliada">
+        <form method="dialog">
+          <button type="submit" className="button secondary" autoFocus>Cerrar foto</button>
+        </form>
+        <img src={image} alt={description} />
+      </dialog>
+    </div>
   );
 }

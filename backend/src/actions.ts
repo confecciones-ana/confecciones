@@ -222,7 +222,7 @@ export async function saveOrder(_state: FormState, form: FormData): Promise<Form
     kind: field(form, "kind"), received_date: received, due_date: due, urgent: form.get("urgent") === "on",
   };
   const request = orderId
-    ? db.from("orders").update(values).eq("id", orderId)
+    ? db.from("orders").update(values).eq("id", orderId).eq("source", "manual")
     : db.from("orders").insert(values);
   const { data, error } = await request.select("id").single();
   if (error) return fail("No se pudo guardar el pedido. Revisa los datos.");
@@ -245,6 +245,63 @@ export async function updateStatus(_state: FormState, form: FormData): Promise<F
   if (error) return fail("No se pudo cambiar el estado.");
   revalidatePath("/admin/pedidos/" + orderId);
   return done("/admin/pedidos", "Estado actualizado.");
+}
+
+function refreshOrder(orderId: number, message: string) {
+  revalidatePath(`/admin/pedidos/${orderId}`);
+  revalidatePath("/admin");
+  revalidatePath("/cuenta");
+  return done("/admin/pedidos", message);
+}
+
+export async function confirmCatalogOrder(_state: FormState, form: FormData): Promise<FormState> {
+  const db = await requireOwner();
+  const orderId = id(form, "id");
+  const due = field(form, "due");
+  if (!orderId) return fail("No se encontró el pedido.");
+  const { error } = await db.rpc("confirm_catalog_order", { p_order_id: orderId, p_due_date: due || null });
+  if (error) return fail("No se pudo confirmar el pedido. Revisa la fecha y las existencias de cada prenda.");
+  return refreshOrder(orderId, "Pedido confirmado y existencias actualizadas.");
+}
+
+export async function updateCatalogSchedule(_state: FormState, form: FormData): Promise<FormState> {
+  const db = await requireOwner();
+  const orderId = id(form, "id");
+  const due = field(form, "due");
+  if (!orderId || !due) return fail("Selecciona la fecha de entrega.");
+  const { error } = await db.from("orders").update({ due_date: due, urgent: form.get("urgent") === "on" })
+    .eq("id", orderId).eq("source", "catalogo").not("confirmed_at", "is", null)
+    .in("status", ["recibido", "en_proceso", "listo"]).select("id").single();
+  if (error) return fail("No se pudo guardar la fecha. Debe ser el día de recepción o después.");
+  return refreshOrder(orderId, "Fecha de entrega actualizada.");
+}
+
+export async function recordOrderPayment(_state: FormState, form: FormData): Promise<FormState> {
+  const db = await requireOwner();
+  const orderId = id(form, "id");
+  const amount = price(form, "amount");
+  const key = field(form, "paymentKey");
+  if (!orderId || !amount || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(key)) {
+    return fail("Escribe un monto mayor que cero.");
+  }
+  const { error } = await db.rpc("record_order_payment", {
+    p_order_id: orderId, p_amount: amount, p_idempotency_key: key,
+  });
+  if (error) return fail("No se pudo registrar el pago. Revisa el estado del pedido y el saldo pendiente.");
+  return refreshOrder(orderId, "Pago registrado.");
+}
+
+export async function updateCustomRequest(_state: FormState, form: FormData): Promise<FormState> {
+  const db = await requireOwner();
+  const requestId = id(form, "id");
+  const status = field(form, "status");
+  if (!requestId || !["recibida", "en_revision", "resuelta", "cancelada"].includes(status)) {
+    return fail("Selecciona un estado válido.");
+  }
+  const { error } = await db.from("custom_requests").update({ status }).eq("id", requestId).select("id").single();
+  if (error) return fail("No se pudo actualizar la solicitud.");
+  revalidatePath("/cuenta");
+  return done("/admin/solicitudes", "Solicitud actualizada.");
 }
 
 export async function saveBrand(_state: FormState, form: FormData): Promise<FormState> {

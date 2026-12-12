@@ -26,6 +26,7 @@ export type CatalogProduct = {
   category_id: number;
   category: string;
   available: boolean;
+  stock_available?: number;
 };
 
 type CatalogPage = {

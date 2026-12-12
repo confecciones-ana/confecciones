@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { moveStock } from "@confecciones/backend/actions";
 import { ActionForm } from "@/app/components/action-form";
-import { getInventory } from "@confecciones/backend/admin";
+import { getInventory, lowStockLimit } from "@confecciones/backend/admin";
 import { first, today } from "@/lib/format";
 
 type Filters = Promise<Record<string, string | string[] | undefined>>;
@@ -12,11 +12,13 @@ export default async function InventoryPage({ searchParams }: { searchParams: Fi
   const q = first(params.q).slice(0, 120);
   const category = first(params.categoria);
   const sort = first(params.orden);
+  const lowStock = first(params.stock) === "bajo";
   const { categories, items, movements } = await getInventory();
   const nameById = new Map(items.map((item) => [item.id, item.name]));
   const categoryNames = new Map(categories.map(({ id, name }) => [id, name]));
   const visible = items.filter((item) =>
-    (!category || String(item.category_id) === category) && normalize(item.name + " " + item.code).includes(normalize(q)),
+    (!category || String(item.category_id) === category) && (!lowStock || item.stock <= lowStockLimit) &&
+    normalize(item.name + " " + item.code).includes(normalize(q)),
   );
   if (sort === "menor") visible.sort((a, b) => a.stock - b.stock);
   if (sort === "mayor") visible.sort((a, b) => b.stock - a.stock);
@@ -48,6 +50,10 @@ export default async function InventoryPage({ searchParams }: { searchParams: Fi
         <label>Orden <select name="orden" defaultValue={sort}>
           <option value="">Nombre</option><option value="menor">Menor cantidad</option><option value="mayor">Mayor cantidad</option>
         </select></label>
+        <label>Stock <select name="stock" defaultValue={lowStock ? "bajo" : ""}>
+          <option value="">Todas las existencias</option>
+          <option value="bajo">Stock bajo (hasta {lowStockLimit})</option>
+        </select></label>
         <button className="button secondary">Filtrar</button>
       </form>
       {!visible.length ? <p>No hay productos para mostrar.</p> : <div className="table-wrap"><table>
@@ -55,7 +61,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Fi
         <tbody>{visible.map((item) => <tr key={item.id}>
           <td><Link href={`/admin/productos/${item.id}`}>{item.name}</Link><br /><span className="subtle">{item.code}</span></td>
           <td>{categoryNames.get(item.category_id)}</td>
-          <td>{item.stock || "0 · Sin existencias"}</td>
+          <td>{item.stock} {item.stock <= lowStockLimit && <span className="status urgent">{item.stock ? "Stock bajo" : "Agotado"}</span>}</td>
           <td>{item.published ? "Publicado" : "Oculto"}</td>
         </tr>)}</tbody>
       </table></div>}

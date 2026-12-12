@@ -9,6 +9,7 @@ const entries = [
   ["/admin/productos#categorias", "Categorías"],
   ["/admin/inventario", "Inventario"],
   ["/admin/pedidos", "Pedidos"],
+  ["/admin/solicitudes", "Solicitudes"],
   ["/admin/clientes", "Clientes"],
   ["/admin/configuracion", "Configuración"],
 ];

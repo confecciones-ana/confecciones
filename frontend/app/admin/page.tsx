@@ -1,13 +1,15 @@
 import Link from "next/link";
-import { getDashboard, statuses } from "@confecciones/backend/admin";
+import { getDashboard, lowStockLimit, orderCustomer, statuses } from "@confecciones/backend/admin";
 import { today } from "@/lib/format";
 
 export default async function AdminHome() {
-  const { upcoming, upcomingCount, lateCount, noStockCount, movements } = await getDashboard(today());
+  const { upcoming, upcomingCount, lateCount, lowStockCount, pendingCount, salesCount, movements } = await getDashboard(today());
   const summary = [
+    { title: "Pedidos nuevos", value: pendingCount, detail: "Por confirmar", href: "/admin/pedidos?estado=por_confirmar" },
     { title: "Pedidos por entregar", value: upcomingCount, detail: "Próximos 7 días", href: "/admin/pedidos" },
     { title: "Pedidos vencidos", value: lateCount, detail: "En la agenda activa", href: "/admin/pedidos" },
-    { title: "Productos sin existencias", value: noStockCount, detail: "En el inventario", href: "/admin/inventario" },
+    { title: "Ventas del día", value: salesCount, detail: "Pedidos del catálogo confirmados hoy", href: "/admin/pedidos?estado=todos" },
+    { title: "Productos con stock bajo", value: lowStockCount, detail: `Hasta ${lowStockLimit} unidades`, href: "/admin/inventario?stock=bajo" },
   ];
 
   return <>
@@ -32,7 +34,7 @@ export default async function AdminHome() {
         <ul className="dashboard-list">
           {upcoming.map((order) => <li key={order.id}>
             <time dateTime={order.due_date}>{order.due_date}</time>
-            <div><Link href={`/admin/pedidos/${order.id}`}>{order.customers?.name ?? "Ver pedido"}</Link><br />
+            <div><Link href={`/admin/pedidos/${order.id}`}>{orderCustomer(order)}</Link><br />
               <span className="subtle">{order.description}</span></div>
             <span className="status">{statuses[order.status]}</span>
           </li>)}

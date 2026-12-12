@@ -21,7 +21,9 @@ export function mediaUrl(path: string) {
 }
 
 export function whatsappLink(phone: string, message: string) {
-  return phone ? "https://wa.me/" + phone + "?text=" + encodeURIComponent(message) : null;
+  const digits = phone.replace(/\D/g, "");
+  const international = digits.length === 10 ? `57${digits}` : digits;
+  return /^\d{10,15}$/.test(international) ? `https://wa.me/${international}?text=${encodeURIComponent(message)}` : null;
 }
 
 export function first(value?: string | string[]) {
