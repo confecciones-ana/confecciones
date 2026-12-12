@@ -3,6 +3,8 @@ import { moveStock } from "@confecciones/backend/actions";
 import { ActionForm } from "@/app/components/action-form";
 import { getInventory, lowStockLimit } from "@confecciones/backend/admin";
 import { first, today } from "@/lib/format";
+import { StatusBadge } from "../status-badge";
+import { displayDate } from "../display-date";
 
 type Filters = Promise<Record<string, string | string[] | undefined>>;
 const normalize = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
@@ -24,21 +26,11 @@ export default async function InventoryPage({ searchParams }: { searchParams: Fi
   if (sort === "mayor") visible.sort((a, b) => b.stock - a.stock);
 
   return <>
-    <h1>Inventario</h1>
-    <section className="panel">
-      <h2>Registrar movimiento</h2>
-      {!items.length ? <p>Agrega un <Link href="/admin/productos/nuevo">producto</Link> para registrar existencias.</p> :
-        <ActionForm action={moveStock} label="Registrar movimiento" grid>
-          <label>Producto <select name="product" required defaultValue="">
-            <option value="">Selecciona un producto</option>
-            {items.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.code}</option>)}
-          </select></label>
-          <label>Tipo <select name="direction"><option value="in">Entrada</option><option value="out">Salida</option></select></label>
-          <label>Unidades <input name="quantity" type="number" min="1" max="1000000" required /></label>
-          <label>Fecha <input name="date" type="date" required defaultValue={today()} /></label>
-          <label className="span">Motivo <input name="reason" maxLength={300} required /></label>
-        </ActionForm>}
-    </section>
+    <header className="workspace-title">
+      <h1>Inventario</h1>
+      {items.length ? <a className="button" href="#movimiento">Registrar movimiento</a> :
+        <Link className="button" href="/admin/productos/nuevo">Nuevo producto</Link>}
+    </header>
     <section className="panel">
       <h2>Existencias</h2>
       <form className="filters">
@@ -56,23 +48,44 @@ export default async function InventoryPage({ searchParams }: { searchParams: Fi
         </select></label>
         <button className="button secondary">Filtrar</button>
       </form>
-      {!visible.length ? <p>No hay productos para mostrar.</p> : <div className="table-wrap"><table>
-        <thead><tr><th>Producto</th><th>Categoría</th><th>Unidades</th><th>Visibilidad</th></tr></thead>
-        <tbody>{visible.map((item) => <tr key={item.id}>
-          <td><Link href={`/admin/productos/${item.id}`}>{item.name}</Link><br /><span className="subtle">{item.code}</span></td>
-          <td>{categoryNames.get(item.category_id)}</td>
-          <td>{item.stock} {item.stock <= lowStockLimit && <span className="status urgent">{item.stock ? "Stock bajo" : "Agotado"}</span>}</td>
-          <td>{item.published ? "Publicado" : "Oculto"}</td>
+      {!visible.length ? <p className="empty">No hay productos para mostrar.</p> : <div className="table-wrap"><table className="admin-data-table" role="table" aria-label="Existencias">
+        <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Producto</th><th role="columnheader" scope="col">Categoría</th><th role="columnheader" scope="col">Unidades</th><th role="columnheader" scope="col">Visibilidad</th></tr></thead>
+        <tbody role="rowgroup">{visible.map((item) => <tr role="row" key={item.id}>
+          <td role="cell" className="admin-row-title"><Link href={`/admin/productos/${item.id}`}>{item.name}</Link><br /><span className="subtle">{item.code}</span></td>
+          <td role="cell" data-label="Categoría">{categoryNames.get(item.category_id)}</td>
+          <td role="cell" data-label="Unidades">
+            <div className="admin-row-flags">
+              <strong>{item.stock}</strong>
+              {item.stock === 0 ? <StatusBadge tone="danger">Agotado</StatusBadge> :
+                item.stock <= lowStockLimit ? <StatusBadge tone="warning">Stock bajo</StatusBadge> : <StatusBadge tone="success">En stock</StatusBadge>}
+            </div>
+          </td>
+          <td role="cell" data-label="Visibilidad"><StatusBadge tone={item.published ? "success" : "neutral"}>{item.published ? "Publicado" : "Oculto"}</StatusBadge></td>
         </tr>)}</tbody>
       </table></div>}
     </section>
+    {!!items.length && <section className="panel" id="movimiento" aria-labelledby="movimiento-titulo">
+      <h2 id="movimiento-titulo">Registrar movimiento</h2>
+      <ActionForm action={moveStock} label="Registrar movimiento" grid>
+        <label>Producto <select name="product" required defaultValue="">
+          <option value="">Selecciona un producto</option>
+          {items.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.code}</option>)}
+        </select></label>
+        <label>Tipo <select name="direction"><option value="in">Entrada</option><option value="out">Salida</option></select></label>
+        <label>Unidades <input name="quantity" type="number" min="1" max="1000000" required /></label>
+        <label>Fecha <input name="date" type="date" required defaultValue={today()} /></label>
+        <label className="span">Motivo <input name="reason" maxLength={300} required /></label>
+      </ActionForm>
+    </section>}
     <section className="panel">
       <h2>Movimientos recientes</h2>
-      {!movements.length ? <p>Aún no hay movimientos.</p> : <div className="table-wrap"><table>
-        <thead><tr><th>Fecha</th><th>Producto</th><th>Unidades</th><th>Motivo</th></tr></thead>
-        <tbody>{movements.map((item) => <tr key={item.id}>
-          <td>{item.movement_date}</td><td>{nameById.get(item.product_id) ?? "PRE-" + item.product_id}</td>
-          <td>{item.quantity > 0 ? "+" : ""}{item.quantity}</td><td>{item.reason}</td>
+      {!movements.length ? <p>Aún no hay movimientos.</p> : <div className="table-wrap"><table className="admin-data-table" role="table" aria-label="Movimientos recientes">
+        <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Producto</th><th role="columnheader" scope="col">Fecha</th><th role="columnheader" scope="col">Unidades</th><th role="columnheader" scope="col">Motivo</th></tr></thead>
+        <tbody role="rowgroup">{movements.map((item) => <tr role="row" key={item.id}>
+          <td role="cell" className="admin-row-title"><strong>{nameById.get(item.product_id) ?? "PRE-" + item.product_id}</strong></td>
+          <td role="cell" data-label="Fecha"><time dateTime={item.movement_date}>{displayDate(item.movement_date)}</time></td>
+          <td role="cell" data-label="Unidades"><StatusBadge tone={item.quantity > 0 ? "success" : "warning"}>{item.quantity > 0 ? "+" : ""}{item.quantity}</StatusBadge></td>
+          <td role="cell" data-label="Motivo">{item.reason}</td>
         </tr>)}</tbody>
       </table></div>}
     </section>

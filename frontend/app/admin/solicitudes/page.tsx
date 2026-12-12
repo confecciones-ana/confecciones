@@ -3,6 +3,7 @@ import { listCustomRequests, requestStatuses } from "@confecciones/backend/admin
 import { updateCustomRequest } from "@confecciones/backend/actions";
 import { ActionForm } from "@/app/components/action-form";
 import { whatsappLink } from "@/lib/format";
+import { StatusBadge } from "../status-badge";
 
 const localDate = new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeZone: "America/Bogota" });
 
@@ -17,7 +18,7 @@ export default async function RequestsPage() {
       return <section className="panel" key={request.id}>
         <div className="workspace-title">
           <h2>Solicitud #{request.id} · {contact?.full_name ?? "Cliente"}</h2>
-          <span className="status">{requestStatuses[request.status]}</span>
+          <StatusBadge state={request.status}>{requestStatuses[request.status]}</StatusBadge>
         </div>
         <p className="subtle"><time dateTime={request.created_at}>{localDate.format(new Date(request.created_at))}</time></p>
         <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{request.description}</p>

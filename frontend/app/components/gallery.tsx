@@ -7,7 +7,7 @@ import styles from "./storefront.module.css";
 export function Gallery({ photos, name }: { photos: string[]; name: string }) {
   const [selected, select] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
-  if (!photos.length) return <div className={styles.galleryHero}>Sin foto</div>;
+  if (!photos.length) return <div className={styles.galleryHero}>Foto no disponible</div>;
 
   const index = selected < photos.length ? selected : 0;
   const image = mediaUrl(photos[index]);
@@ -17,6 +17,7 @@ export function Gallery({ photos, name }: { photos: string[]; name: string }) {
     <div className={styles.gallery}>
       <button className={styles.galleryHero} type="button" onClick={() => dialog.current?.showModal()} aria-label={`Ampliar ${description}`}>
         <img src={image} alt={description} />
+        <span className={styles.zoomLabel} aria-hidden="true">Ampliar foto</span>
       </button>
       {photos.length > 1 && (
         <div className={styles.galleryThumbs} role="group" aria-label="Fotos del producto">

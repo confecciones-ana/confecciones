@@ -3,6 +3,7 @@ import { saveCategory } from "@confecciones/backend/actions";
 import { ActionForm } from "@/app/components/action-form";
 import { getCategories, listAdminProducts } from "@confecciones/backend/admin";
 import { money } from "@/lib/format";
+import { StatusBadge } from "../status-badge";
 
 export const metadata = { title: "Productos" };
 
@@ -15,13 +16,15 @@ export default async function ProductsPage() {
       <Link className="button" href="/admin/productos/nuevo">Nuevo producto</Link>
     </div>
     <section className="panel">
-      {products.length ? <div className="table-wrap"><table>
-        <thead><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Visibilidad</th></tr></thead>
-        <tbody>{products.map((item) => <tr key={item.id}>
-          <td><Link href={`/admin/productos/${item.id}`}>{item.name}</Link><br /><span className="subtle">{item.code}</span></td>
-          <td>{names.get(item.category_id)}</td>
-          <td>{money(item.price)}</td>
-          <td>{item.archived ? "Archivado" : item.published ? "Publicado" : "Oculto"}</td>
+      {products.length ? <div className="table-wrap"><table className="admin-data-table" role="table" aria-label="Productos">
+        <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Producto</th><th role="columnheader" scope="col">Categoría</th><th role="columnheader" scope="col">Precio</th><th role="columnheader" scope="col">Visibilidad</th></tr></thead>
+        <tbody role="rowgroup">{products.map((item) => <tr role="row" key={item.id}>
+          <td role="cell" className="admin-row-title"><Link href={`/admin/productos/${item.id}`}>{item.name}</Link><br /><span className="subtle">{item.code}</span></td>
+          <td role="cell" data-label="Categoría">{names.get(item.category_id)}</td>
+          <td role="cell" data-label="Precio" className="admin-amount">{money(item.price)}</td>
+          <td role="cell" data-label="Visibilidad"><StatusBadge tone={!item.archived && item.published ? "success" : "neutral"}>
+            {item.archived ? "Archivado" : item.published ? "Publicado" : "Oculto"}
+          </StatusBadge></td>
         </tr>)}</tbody>
       </table></div> : <p>Aún no hay productos registrados.</p>}
     </section>

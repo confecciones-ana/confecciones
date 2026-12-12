@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { listOrders, orderCustomer, orderStatus, paymentStatuses, statuses } from "@confecciones/backend/admin";
 import { deadlineClass, first, money, today } from "@/lib/format";
+import { StatusBadge } from "../status-badge";
+import { displayDate } from "../display-date";
 
 type Filters = Promise<Record<string, string | string[] | undefined>>;
 
@@ -32,16 +34,23 @@ export default async function OrdersPage({ searchParams }: { searchParams: Filte
         </select></label>
         <button className="button secondary">Filtrar</button>
       </form>
-      {!orders.length ? <p>No hay pedidos para mostrar.</p> : <div className="table-wrap"><table>
-        <thead><tr><th>Pedido</th><th>Cliente</th><th>Entrega</th><th>Estado</th><th>Pago</th><th>Total</th></tr></thead>
-        <tbody>{orders.map((order) => {
+      {!orders.length ? <p className="empty">No hay pedidos para mostrar.</p> : <div className="table-wrap"><table className="admin-data-table" role="table" aria-label="Pedidos">
+        <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Pedido</th><th role="columnheader" scope="col">Cliente</th><th role="columnheader" scope="col">Entrega</th><th role="columnheader" scope="col">Estado</th><th role="columnheader" scope="col">Pago</th><th role="columnheader" scope="col">Total</th></tr></thead>
+        <tbody role="rowgroup">{orders.map((order) => {
           const alert = order.due_date && !["entregado", "cancelado"].includes(order.status) ? deadlineClass(order.due_date, date) : "";
-          return <tr key={order.id}>
-            <td><Link href={`/admin/pedidos/${order.id}`}>{order.description.slice(0, 100)}</Link><br />
-              {order.urgent && <span className="status urgent">Urgente</span>}</td>
-            <td>{orderCustomer(order)}</td>
-            <td>{order.due_date ?? "Por agendar"}{alert && <><br /><span className="deadline">{alert}</span></>}</td>
-            <td>{orderStatus(order)}</td><td>{paymentStatuses[order.payment_status]}</td><td>{money(order.price)}</td>
+          return <tr role="row" key={order.id}>
+            <td role="cell" className="admin-row-title">
+              <Link href={`/admin/pedidos/${order.id}`}>{order.description.slice(0, 100)}</Link>
+              {order.urgent && <div className="admin-row-flags"><StatusBadge tone="danger">Urgente</StatusBadge></div>}
+            </td>
+            <td role="cell" data-label="Cliente">{orderCustomer(order)}</td>
+            <td role="cell" data-label="Entrega">
+              {order.due_date ? <time dateTime={order.due_date}>{displayDate(order.due_date)}</time> : "Por agendar"}
+              {alert && <div className="admin-row-flags"><StatusBadge tone={alert === "Vencido" ? "danger" : "warning"}>{alert}</StatusBadge></div>}
+            </td>
+            <td role="cell" data-label="Estado"><StatusBadge state={order.status}>{orderStatus(order)}</StatusBadge></td>
+            <td role="cell" data-label="Pago"><StatusBadge state={order.payment_status}>{paymentStatuses[order.payment_status]}</StatusBadge></td>
+            <td role="cell" data-label="Total" className="admin-amount">{money(order.price)}</td>
           </tr>;
         })}</tbody>
       </table></div>}

@@ -27,36 +27,40 @@ export default async function Home({ searchParams }: { searchParams: Filters }) 
   const activeCategory = catalog.categories.find((entry) => String(entry.id) === category);
 
   return (
-    <>
+    <div className={styles.storefront}>
       <StoreHeader brand={brand} />
       <main>
-        <section className={styles.hero} aria-labelledby="hero-title">
+        <section className={`shell ${styles.hero}`} aria-labelledby="hero-title">
           <div className={styles.heroCopy}>
-            <h1 id="hero-title">Confecciones y arreglos <em>a tu medida</em></h1>
-            <p>Descubre las prendas del taller y elige la que más te guste.</p>
+            <h1 id="hero-title">Confecciones <em>a tu medida</em></h1>
+            <p>Prendas y accesorios hechos en el taller de Doña Ana.</p>
             <Link className="button" href="#catalogo">Explorar catálogo</Link>
           </div>
           <div className={styles.heroPhoto}>
-            <Image src="/taller-productos.webp" alt="Prendas de tela en tonos terracota, rosa y verde" fill preload sizes="(max-width: 700px) 100vw, 54vw" />
+            <Image src="/taller-productos.webp" alt="Prendas de lino, bolsas de tela y carretes de hilo en el taller" fill preload sizes="(max-width: 700px) 96vw, (max-width: 1200px) 58vw, 710px" />
           </div>
         </section>
 
         <section className={`shell ${styles.catalog}`} id="catalogo" aria-labelledby="catalog-title">
-          <h2 id="catalog-title">Catálogo</h2>
-          <form className={styles.filters} action="/#catalogo" role="search" aria-label="Catálogo de prendas">
-            <label>Buscar prenda
-              <input type="search" name="q" defaultValue={q} placeholder="Nombre o referencia" maxLength={120} />
-            </label>
-            <label>Categoría
-              <select name="categoria" defaultValue={category}>
-                <option value="">Todas las categorías</option>
-                {category && !activeCategory && <option value={category}>Categoría seleccionada</option>}
-                {catalog.categories.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
-              </select>
-            </label>
-            <button className="button" type="submit">Buscar</button>
+          <div className={styles.catalogTop}>
+            <h2 id="catalog-title">Catálogo</h2>
+            <form className={styles.search} action="/#catalogo" role="search" aria-label="Catálogo de prendas">
+              {category && <input type="hidden" name="categoria" value={category} />}
+              <input aria-label="Buscar por nombre o referencia" type="search" name="q" defaultValue={q} placeholder="Nombre o referencia" maxLength={120} />
+              <button className="button" type="submit">Buscar</button>
+            </form>
+          </div>
+          <div className={styles.catalogControls}>
+            {!!catalog.categories.length && (
+              <nav className={styles.categories} aria-label="Categorías del catálogo">
+                <Link aria-current={!category ? "true" : undefined} href={catalogHref(q, "")}>Todas</Link>
+                {catalog.categories.map(({ id, name }) => (
+                  <Link key={id} aria-current={activeCategory?.id === id ? "true" : undefined} href={catalogHref(q, String(id))}>{name}</Link>
+                ))}
+              </nav>
+            )}
             {(q || category) && <Link className={styles.clearFilters} href="/#catalogo">Limpiar filtros</Link>}
-          </form>
+          </div>
 
           {catalog.unavailable ? (
             <p className="empty" role="status">El catálogo no está disponible por el momento. Intenta de nuevo en unos minutos.</p>
@@ -68,16 +72,17 @@ export default async function Home({ searchParams }: { searchParams: Filters }) 
                   <li key={product.id}>
                     <Link className={styles.productCard} href={`/producto/${product.id}?volver=${encodeURIComponent(returnTo)}`}>
                       <div className={styles.productPhoto}>
-                        {product.photos[0] ? <img src={mediaUrl(product.photos[0])} alt="" loading="lazy" /> : <span>Sin foto</span>}
-                        <span className={`status${available ? " available" : ""} ${styles.availability}`}>
-                          {available ? "Disponible" : "Agotado"}
-                        </span>
+                        {product.photos[0] ? <img src={mediaUrl(product.photos[0])} alt="" loading="lazy" /> : <span>Foto no disponible</span>}
                       </div>
                       <div className={styles.productCaption}>
-                        <p className={styles.productCategory}>{product.category}</p>
+                        <p className={styles.productCategory}>{[product.category, product.size && `Talla ${product.size}`].filter(Boolean).join(" · ")}</p>
                         <h3>{product.name}</h3>
-                        {product.size && <p className="subtle">Talla {product.size}</p>}
-                        <strong>{money(product.price)}</strong>
+                        <div className={styles.productMeta}>
+                          <strong>{money(product.price)}</strong>
+                          <span className={`${styles.availability}${available ? ` ${styles.inStock}` : ""}`}>
+                            {available ? "Disponible" : "Agotado"}
+                          </span>
+                        </div>
                       </div>
                     </Link>
                   </li>
@@ -98,13 +103,13 @@ export default async function Home({ searchParams }: { searchParams: Filters }) 
           </nav>}
         </section>
       </main>
-      <footer className="site-footer">
+      <footer className={`site-footer ${styles.footer}`}>
         <div className="shell footer-inner">
           <div><strong>{brand.name}</strong>{brand.phone && <p>Teléfono <a href={`tel:${brand.phone}`}>{brand.phone}</a></p>}</div>
           {brand.payment_methods && <div><strong>Medios de pago</strong><p>{brand.payment_methods}</p></div>}
           {contact && <a className="button secondary" href={contact} target="_blank" rel="noreferrer">Contáctanos por WhatsApp</a>}
         </div>
       </footer>
-    </>
+    </div>
   );
 }

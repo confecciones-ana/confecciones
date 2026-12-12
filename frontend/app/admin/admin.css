@@ -1,0 +1,462 @@
+.taller-admin {
+  --ink: #202a23;
+  --muted: #536258;
+  --paper: #f4f6f1;
+  --surface: #fff;
+  --line: #dce4da;
+  --tint: #ebf2e8;
+  --accent: #28543b;
+  background: var(--paper);
+}
+
+.taller-admin :focus-visible {
+  outline-color: #28543b;
+}
+
+.taller-admin .workspace-sidebar {
+  gap: 1.4rem;
+  border-right: 1px solid var(--line);
+  padding: 1.35rem .9rem;
+  background: #fdfefc;
+  color: var(--ink);
+}
+
+.taller-admin .workspace-sidebar .wordmark {
+  min-height: 54px;
+}
+
+.taller-admin .workspace-sidebar .brand-mark {
+  color: var(--accent);
+  background: var(--tint);
+  border-color: #cadbcf;
+}
+
+.taller-admin .workspace-sidebar .wordmark-text > span,
+.taller-admin .workspace-nav,
+.taller-admin .workspace-sidebar form button {
+  color: var(--muted);
+}
+
+.taller-admin .workspace-sidebar form {
+  border-color: var(--line);
+}
+
+.taller-admin .workspace-sidebar form button:hover,
+.taller-admin .workspace-nav a:hover {
+  background: var(--tint);
+  text-decoration: none;
+}
+
+.taller-admin .workspace-nav {
+  gap: .3rem;
+  font-size: 1rem;
+}
+
+.taller-admin .workspace-nav a {
+  gap: .7rem;
+  min-height: 48px;
+}
+
+.taller-admin .workspace-nav a[aria-current="page"] {
+  box-shadow: inset .2rem 0 #4e805d;
+  background: #e3efe4;
+  color: #214832;
+}
+
+.taller-admin .workspace-header {
+  gap: .7rem;
+  min-height: 3.65rem;
+  font-size: .95rem;
+}
+
+.admin-role {
+  padding: .3rem .65rem;
+  border: 1px solid var(--line);
+  border-radius: .45rem;
+  background: var(--paper);
+  color: var(--muted);
+  font-size: .8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.admin-mobile-heading,
+.admin-mobile-nav {
+  display: none;
+}
+
+.taller-admin .workspace {
+  --admin-gap: clamp(.75rem, 2vw, 1.2rem);
+  width: min(100%, 87.5rem);
+  gap: var(--admin-gap);
+  margin-inline: auto;
+  padding-top: clamp(1.2rem, 3vw, 2rem);
+}
+
+.taller-admin h1,
+.taller-admin h2 {
+  font-family: var(--sans);
+  font-weight: 750;
+  line-height: 1.2;
+}
+
+.taller-admin h1 {
+  font-size: clamp(1.8rem, 3.5vw, 2.5rem);
+  letter-spacing: -.035em;
+}
+
+.taller-admin h2 {
+  font-size: clamp(1.14rem, 1.7vw, 1.4rem);
+  letter-spacing: -.015em;
+}
+
+.taller-admin .button {
+  min-height: 48px;
+  font-size: 1rem;
+}
+
+.taller-admin .button:hover {
+  background: #1e4830;
+}
+
+.taller-admin .button.secondary {
+  border-color: #c7d6c9;
+}
+
+.taller-admin .button.secondary:hover {
+  background: var(--tint);
+}
+
+.taller-admin .button.danger:hover {
+  background: #6b2e34;
+}
+
+.taller-admin .panel {
+  gap: 1rem;
+  border-radius: 1rem;
+  padding: clamp(1rem, 2vw, 1.35rem);
+}
+
+.taller-admin .workspace > .panel + .panel {
+  margin-top: 0;
+}
+
+.taller-admin .panel a:not(.button),
+.taller-admin .back-link,
+.taller-admin .panel summary {
+  min-height: 44px;
+  align-content: center;
+}
+
+.taller-admin .panel a:not(.button),
+.taller-admin .back-link {
+  display: inline-grid;
+  color: var(--accent);
+}
+
+.taller-admin .back-link {
+  justify-self: start;
+  margin-bottom: 0;
+}
+
+.taller-admin .panel summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.taller-admin .filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: .75rem;
+  margin: 0;
+}
+
+.taller-admin .filters button {
+  justify-self: start;
+}
+
+.taller-admin input:not([type="checkbox"]),
+.taller-admin select,
+.taller-admin textarea {
+  min-height: 48px;
+  border-color: #cbd7cd;
+}
+
+.admin-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  max-width: 100%;
+  min-height: 1.7rem;
+  border-radius: 2rem;
+  padding: .15rem .6rem;
+  background: #edf0ed;
+  color: #3e4a41;
+  font-size: .81rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.admin-badge::before {
+  flex: 0 0 .38rem;
+  width: .38rem;
+  height: .38rem;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+}
+
+.admin-badge[data-tone="success"] { background: #dceee1; color: #24533b; }
+.admin-badge[data-tone="warning"] { background: #fff0c8; color: #654701; }
+.admin-badge[data-tone="danger"] { background: #f9e5e2; color: #863630; }
+.admin-badge[data-tone="info"] { background: #e2ecf7; color: #254d75; }
+
+.taller-admin .dashboard-summary {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: var(--admin-gap);
+}
+
+.taller-admin .dashboard-card {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  align-items: start;
+  min-height: 8.25rem;
+  gap: .3rem .5rem;
+  padding: clamp(.9rem, 2vw, 1.2rem);
+  border-radius: 1rem;
+  text-decoration: none;
+}
+
+.taller-admin .dashboard-card:hover {
+  border-color: #87a692;
+  text-decoration: none;
+}
+
+.taller-admin .dashboard-card strong {
+  font-size: clamp(1.85rem, 4vw, 2.4rem);
+  font-weight: 750;
+  letter-spacing: -.04em;
+  line-height: 1;
+}
+
+.admin-card-title,
+.taller-admin .dashboard-card small {
+  grid-column: 1 / -1;
+  overflow-wrap: anywhere;
+}
+
+.admin-card-title {
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.admin-card-arrow {
+  color: var(--accent);
+  font-size: 1.1rem;
+}
+
+.taller-admin .dashboard-card[data-alert="warning"] { border-color: #e0c36f; background: #fffaec; }
+.taller-admin .dashboard-card[data-alert="danger"] { border-color: #edbdb6; background: #fff6f4; }
+
+.taller-admin .dashboard-grid {
+  gap: var(--admin-gap);
+}
+
+.taller-admin .dashboard-list li {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  overflow-wrap: anywhere;
+}
+
+.taller-admin .dashboard-list li a {
+  font-weight: 750;
+}
+
+.taller-admin .dashboard-grid .panel:has(.dashboard-list:empty) .dashboard-list {
+  display: none;
+}
+
+.admin-row-flags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .3rem;
+}
+
+.admin-amount {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.taller-admin .admin-data-table :is(th, td) {
+  padding: .65rem .55rem;
+  vertical-align: middle;
+}
+
+.taller-admin .admin-data-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.taller-admin .admin-data-table th {
+  background: var(--paper);
+}
+
+@media (min-width: 80rem) {
+  .taller-admin .dashboard-summary { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+
+@media (max-width: 860px) {
+  .taller-admin {
+    display: block;
+  }
+
+  .taller-admin .workspace-sidebar,
+  .admin-desktop-heading {
+    display: none;
+  }
+
+  .admin-mobile-heading {
+    display: block;
+    overflow-wrap: anywhere;
+    font-size: 1.03rem;
+  }
+
+  .admin-mobile-nav {
+    position: fixed;
+    z-index: 20;
+    inset: auto 0 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .25rem;
+    align-items: stretch;
+    padding: .3rem .45rem calc(.3rem + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+    box-shadow: 0 -.25rem 1.25rem #243c2618;
+  }
+
+  .admin-mobile-nav > a,
+  .admin-mobile-nav summary {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .15rem;
+    min-height: 54px;
+    border-radius: .65rem;
+    color: var(--muted);
+    font-size: .78rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .admin-mobile-nav summary { cursor: pointer; list-style: none; }
+  .admin-mobile-nav summary::-webkit-details-marker { display: none; }
+
+  .admin-mobile-nav [aria-current="page"],
+  .admin-mobile-nav details[data-current] > summary,
+  .admin-mobile-nav details[open] > summary {
+    background: var(--tint);
+    color: var(--accent);
+  }
+
+  .admin-more {
+    position: absolute;
+    right: .5rem;
+    bottom: calc(100% + .45rem);
+    display: grid;
+    width: min(17.5rem, calc(100vw - 1rem));
+    max-height: calc(100dvh - 5rem);
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: .45rem;
+    border: 1px solid var(--line);
+    border-radius: .85rem;
+    background: var(--surface);
+    box-shadow: 0 .5rem 1.75rem #243c2626;
+  }
+
+  .admin-more a,
+  .admin-more button {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    width: 100%;
+    min-height: 46px;
+    padding: .45rem .7rem;
+    border-radius: .5rem;
+    font-weight: 650;
+    text-align: start;
+  }
+
+  .admin-more form { border-top: 1px solid var(--line); }
+
+  .taller-admin .workspace {
+    padding-inline: clamp(.75rem, 3vw, 1.4rem);
+    padding-bottom: calc(5.8rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .taller-admin .dashboard-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .taller-admin .dashboard-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .taller-admin .dashboard-list li { grid-template-columns: auto minmax(0, 1fr); }
+  .taller-admin .dashboard-list li > :last-child { grid-column: 2; justify-self: start; }
+  .taller-admin .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .taller-admin .filters label:has(input[type="search"], select[name="stock"]) { grid-column: 1 / -1; }
+  .taller-admin .filters button { grid-column: 1 / -1; width: 100%; }
+  .taller-admin .table-wrap:has(.admin-data-table) { overflow: visible; }
+
+  .taller-admin .admin-data-table,
+  .taller-admin .admin-data-table tbody {
+    display: grid;
+    gap: .75rem;
+  }
+
+  .taller-admin .admin-data-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .taller-admin .admin-data-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .55rem .75rem;
+    padding: .65rem .85rem .85rem;
+    border: 1px solid var(--line);
+    border-radius: .75rem;
+    background: #f9fbf8;
+  }
+
+  .taller-admin .admin-data-table td {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .taller-admin .admin-data-table td[data-label]::before {
+    color: var(--muted);
+    font-size: .77rem;
+    font-weight: 650;
+    content: attr(data-label);
+  }
+
+  .taller-admin .admin-data-table td.admin-row-title {
+    grid-column: 1 / -1;
+    padding-bottom: .3rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .admin-data-table td.admin-row-title br { display: none; }
+}

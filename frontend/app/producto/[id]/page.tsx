@@ -29,7 +29,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
   ].filter((attribute) => attribute.value);
 
   return (
-    <>
+    <div className={styles.storefront}>
       <StoreHeader brand={brand} />
       <main className={`shell ${styles.detail}`}>
         <Link className="back-link" href={back}>Volver al catálogo</Link>
@@ -39,7 +39,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
             <p className="eyebrow">{product.category} · {product.code}</p>
             <h1 id="product-title">{product.name}</h1>
             <p className={styles.price}>{money(product.price)}</p>
-            <p><span className={available ? "status available" : "status"}>{available ? "Disponible" : "Agotado"}</span></p>
+            <p><span className={`${styles.availability}${available ? ` ${styles.inStock}` : ""}`}>{available ? "Disponible" : "Agotado"}</span></p>
             {product.description && <p className="preserve">{product.description}</p>}
             {attributes.length > 0 && (
               <dl className={styles.attributes}>
@@ -63,6 +63,6 @@ export default async function ProductPage({ params, searchParams }: Props) {
           </section>
         </div>
       </main>
-    </>
+    </div>
   );
 }

@@ -6,6 +6,8 @@ import { CustomerForm } from "@/app/admin/clientes/customer-form";
 import { ActionForm } from "@/app/components/action-form";
 import { getOrderEditor, kinds, orderCustomer, orderStatus, paymentStatuses, statuses, type Order } from "@confecciones/backend/admin";
 import { money, today, whatsappLink } from "@/lib/format";
+import { StatusBadge } from "../../status-badge";
+import { displayDate } from "../../display-date";
 
 const time = new Intl.DateTimeFormat("es-CO", { dateStyle: "short", timeStyle: "short", timeZone: "America/Bogota" });
 
@@ -43,12 +45,12 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   return <>
     <Link className="back-link" href="/admin/pedidos">Volver a pedidos</Link>
     <div className="workspace-title"><h1>{order ? "Pedido " + order.id : "Nuevo pedido"}</h1>
-      {order && <span className="status">{orderStatus(order)}</span>}
+      {order && <StatusBadge state={order.status}>{orderStatus(order)}</StatusBadge>}
     </div>
     {catalogOrder ? <section className="panel">
       <h2>Pedido del catálogo</h2>
-      <p>{orderCustomer(catalogOrder)} · Recibido el {catalogOrder.received_date}</p>
-      {contactUrl && <p><a href={contactUrl} target="_blank" rel="noreferrer">Contactar por WhatsApp</a></p>}
+      <p>{orderCustomer(catalogOrder)} · Recibido el {displayDate(catalogOrder.received_date)}</p>
+      {contactUrl && <p><a className="button secondary" href={contactUrl} target="_blank" rel="noreferrer">Contactar por WhatsApp</a></p>}
       <div className="table-wrap"><table>
         <thead><tr><th>Prenda</th><th>Cantidad</th><th>Precio unitario</th></tr></thead>
         <tbody>{items.map((item) => <tr key={item.id}>
@@ -93,8 +95,8 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
     {order && <>
       <section className="panel">
         <h2>Entrega y estado</h2>
-        {order.due_date && <p>Entrega programada para el {order.due_date}</p>}
-        {order.delivered_date && <p>Entregado el {order.delivered_date}</p>}
+        {order.due_date && <p>Entrega programada para el {displayDate(order.due_date)}</p>}
+        {order.delivered_date && <p>Entregado el {displayDate(order.delivered_date)}</p>}
         {order.cancellation_reason && <p>Motivo de cancelación · {order.cancellation_reason}</p>}
         {!canceledCatalog && <ActionForm action={updateStatus} label="Actualizar estado" grid>
           <input type="hidden" name="id" value={order.id} />
@@ -106,7 +108,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         </ActionForm>}
       </section>
       <section className="panel">
-        <div className="workspace-title"><h2>Pagos</h2><span className="status">{paymentStatuses[order.payment_status]}</span></div>
+        <div className="workspace-title"><h2>Pagos</h2><StatusBadge state={order.payment_status}>{paymentStatuses[order.payment_status]}</StatusBadge></div>
         <p>Recibido <strong>{money(order.amount_paid)}</strong> · Saldo <strong>{money(balance)}</strong></p>
         {pending && <p>Confirma el pedido para registrar un pago.</p>}
         {!pending && order.status !== "cancelado" && balance > 0 &&
