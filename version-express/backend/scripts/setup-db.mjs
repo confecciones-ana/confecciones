@@ -17,7 +17,9 @@ const admin = args.has("--admin");
 const schema = new URL("../../database/schema.sql", import.meta.url);
 const seed = new URL("../../database/seed.sql", import.meta.url);
 
-if (demo && process.env.NODE_ENV === "production") throw new Error("Carga los datos de demostración en una base de pruebas.");
+if (demo && process.env.NODE_ENV === "production" && process.env.TALLER_DEMO !== "1") {
+  throw new Error("Carga los datos de demostración en una base de pruebas.");
+}
 
 async function sqlFile(path) {
   return (await readFile(path, "utf8")).replace(/^\uFEFF?\s*begin;\s*/i, "").replace(/^\s*begin;\s*/i, "").replace(/\s*commit;\s*$/i, "");
@@ -40,6 +42,10 @@ async function once(name, run) {
 async function seedDemo() {
   const adminPassword = checkPassword("DEMO_ADMIN_PASSWORD", 8);
   const customerPassword = checkPassword("DEMO_CUSTOMER_PASSWORD", 8);
+  if (process.env.NODE_ENV === "production" && [adminPassword, customerPassword].some((value) => value.length < 16 ||
+    ["Admin123*", "Cliente123*"].includes(value))) {
+    throw new Error("La demo pública requiere dos contraseñas nuevas de al menos 16 caracteres.");
+  }
   if (adminPassword === customerPassword) throw new Error("Usa contraseñas distintas para las dos cuentas de demostración.");
   const [adminHash, customerHash] = await Promise.all([bcrypt.hash(adminPassword, 12), bcrypt.hash(customerPassword, 12)]);
   await client.query("select set_config('taller.demo_admin_hash',$1,true),set_config('taller.demo_customer_hash',$2,true)", [adminHash, customerHash]);

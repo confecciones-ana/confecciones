@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=https://render.com/schema/render.yaml.json
+databases:
+  - name: dona-ana-demo-db
+    databaseName: dona_ana_demo
+    user: dona_ana_demo
+    region: oregon
+    plan: free
+    ipAllowList: []
+
+services:
+  - type: web
+    name: dona-ana-demo-api
+    runtime: node
+    rootDir: version-express
+    region: oregon
+    plan: free
+    healthCheckPath: /api/health
+    buildCommand: npm ci --include=dev && npm run build --workspace backend
+    startCommand: npm run db:seed --workspace backend && npm run start --workspace backend
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 24.21.0
+      - key: TALLER_DEMO
+        value: '1'
+      - key: TRUST_PROXY
+        value: '1'
+      - key: DATABASE_URL
+        fromDatabase:
+          name: dona-ana-demo-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FRONTEND_URL
+        sync: false
+      - key: DEMO_ADMIN_PASSWORD
+        sync: false
+      - key: DEMO_CUSTOMER_PASSWORD
+        sync: false

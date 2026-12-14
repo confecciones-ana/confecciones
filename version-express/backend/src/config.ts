@@ -4,6 +4,7 @@ import { z } from "zod";
 
 const envSchema = z.object({
   NODE_ENV: z.string().default("development"),
+  TALLER_DEMO: z.enum(["0", "1"]).default("0"),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   FRONTEND_URL: z.url().default("http://localhost:3100"),
   DATABASE_URL: z.string().regex(/^postgres(?:ql)?:\/\//),
@@ -28,6 +29,6 @@ export const frontendOrigin = new URL(config.FRONTEND_URL).origin;
 export const uploadDir = resolve(config.UPLOAD_DIR);
 export const hasCloudinary = Boolean(config.CLOUDINARY_CLOUD_NAME && config.CLOUDINARY_API_KEY && config.CLOUDINARY_API_SECRET);
 
-if (config.NODE_ENV === "production" && !hasCloudinary) {
+if (config.NODE_ENV === "production" && !hasCloudinary && config.TALLER_DEMO !== "1") {
   throw new Error("Configura las tres variables CLOUDINARY_* para conservar imágenes en producción.");
 }

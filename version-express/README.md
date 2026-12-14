@@ -59,6 +59,10 @@ La comprobación crea una cuenta de cliente, una solicitud con fotos y pedidos d
 
 ## Render y Vercel
 
+Para una demostración académica temporal, usa `version-express/render.demo.yaml`. Crea recursos gratuitos, aplica el esquema y carga el catálogo de ejemplo al arrancar. Configura `FRONTEND_URL` con el dominio de Vercel y define dos contraseñas nuevas y distintas de al menos 16 caracteres para `DEMO_ADMIN_PASSWORD` y `DEMO_CUSTOMER_PASSWORD`. La base gratuita expira a los 30 días y las referencias subidas se guardan temporalmente en el servidor. Usa datos de prueba y abre `/api/health` antes de la exposición para despertar la API si está inactiva.
+
+Para operar el taller con datos reales, usa el Blueprint de producción:
+
 1. Publica `version-express/` en una rama de revisión de tu repositorio. En Render, crea un Blueprint usando esa rama y la ruta `version-express/render.yaml`. El Blueprint declara un servicio web y una instancia PostgreSQL de pago conectados por la red privada. El paso anterior al despliegue ejecuta `npm run db:setup --workspace backend`. [Referencia de Render](https://render.com/docs/blueprint-spec)
 2. En Vercel, importa la misma rama, selecciona `version-express/frontend` como directorio raíz y habilita incluir archivos fuera de ese directorio para leer el archivo de dependencias del monorepo. Usa `cd .. && npm ci --include=dev` como comando de instalación y `npm run build` como comando de compilación. Guarda `API_BASE_URL` con la URL HTTPS de Render. [Configuración de monorepos en Vercel](https://vercel.com/docs/monorepos)
 3. En Render, configura `FRONTEND_URL` con el dominio final de Vercel, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `SMTP_URL` y `SMTP_FROM`. Render genera `JWT_SECRET` y conecta `DATABASE_URL` automáticamente. La recuperación de contraseña depende del SMTP y las imágenes de producción se conservan en Cloudinary.
