@@ -5,7 +5,7 @@ import { v2 as cloudinary } from "cloudinary";
 import { Router, type Request, type Response } from "express";
 import multer from "multer";
 import sharp from "sharp";
-import { requireAuth, signedIn } from "./auth.js";
+import { optionalAuth, requireAuth, signedIn } from "./auth.js";
 import { config, hasCloudinary, uploadDir } from "./config.js";
 import { db } from "./db.js";
 import { HttpError, id, rowOr404 } from "./http.js";
@@ -115,10 +115,10 @@ mediaRoutes.get("/marca/:tipo", async (req, res) => {
   await sendImage(res, source);
 });
 
-mediaRoutes.get("/productos/:id", requireAuth, async (req, res) => {
+mediaRoutes.get("/productos/:id", optionalAuth, async (req, res) => {
   const { rows: [photo] } = await db.query<{ url: string }>(`select f.url from producto_fotos f join productos p on p.id=f.producto_id
     join categorias c on c.id=p.categoria_id where f.id=$1 and ($2 or (p.estado_publicacion='publicado' and not p.archivado and c.activa))`,
-  [id.parse(req.params.id), signedIn(req).rol === "administradora"]);
+  [id.parse(req.params.id), req.user?.rol === "administradora"]);
   await sendImage(res, rowOr404(photo, "La foto").url);
 });
 

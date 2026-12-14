@@ -1,6 +1,5 @@
 import { Router } from "express";
 import { z } from "zod";
-import { requireAuth } from "./auth.js";
 import { db } from "./db.js";
 import { id, optionalFilter, rowOr404 } from "./http.js";
 import { publicImage } from "./media.js";
@@ -43,7 +42,6 @@ publicConfig.get("/public", async (_req, res) => {
 });
 
 export const catalogRoutes = Router();
-catalogRoutes.use(requireAuth);
 
 catalogRoutes.get("/categorias", async (_req, res) => {
   const { rows } = await db.query(`select c.id,c.nombre,c.slug from categorias c where c.activa and exists(

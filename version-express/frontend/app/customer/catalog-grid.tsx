@@ -28,7 +28,8 @@ function ProductCard({ product }: { product: Product }) {
   </article>;
 }
 
-export function CatalogGrid({ categories, products }: { categories: Category[]; products: Product[] }) {
+export function CatalogGrid({ categories, products, embedded }: { categories: Category[]; products: Product[]; embedded: boolean }) {
+  const Title = embedded ? "h2" : "h1";
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [page, setPage] = useState(1);
@@ -48,7 +49,6 @@ export function CatalogGrid({ categories, products }: { categories: Category[]; 
     const delay = setTimeout(async () => {
       try {
         const response = await fetch(`/api/catalogo/productos?${key}`, { signal: controller.signal, cache: "no-store" });
-        if (response.status === 401) { window.location.replace("/login"); return; }
         if (!response.ok) throw new Error();
         const entries: Product[] = await response.json();
         if (!controller.signal.aborted) setLoaded({ key, products: entries });
@@ -66,7 +66,7 @@ export function CatalogGrid({ categories, products }: { categories: Category[]; 
 
   return <>
     <div className="customer-catalog-head">
-      <h1>Catálogo</h1>
+      <Title id="catalog-title">Catálogo</Title>
       <label>Buscar prendas<input type="search" maxLength={120} value={query} onChange={(event) => {
         setQuery(event.target.value);
         setPage(1);

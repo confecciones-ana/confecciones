@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ApiError, api } from "@/lib/api";
-import { getBrand, requireCustomer, type Product } from "@/lib/customer";
+import { ApiError, publicApi, session } from "@/lib/api";
+import { getBrand, type Product } from "@/lib/customer";
 import { price, whatsappUrl } from "@/lib/customer-format";
 import { ProductGallery } from "../../customer/product-gallery";
 import { RequestDrawer } from "../../customer/request-drawer";
@@ -12,8 +12,7 @@ export const metadata = { title: "Detalle de prenda", robots: { index: false, fo
 export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^\d{1,15}$/.test(id)) notFound();
-  await requireCustomer();
-  const [brand, product] = await Promise.all([getBrand(), api<Product>(`/api/catalogo/productos/${id}`).catch((error: unknown) => {
+  const [brand, user, product] = await Promise.all([getBrand(), session().catch(() => null), publicApi<Product>(`/api/catalogo/productos/${id}`).catch((error: unknown) => {
     if (error instanceof ApiError && error.status === 404) notFound();
     throw error;
   })]);
@@ -21,7 +20,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   const details = [
     { label: "Tela", value: product.tipo_tela }, { label: "Color", value: product.color }, { label: "Talla", value: product.talla },
   ].filter((entry) => entry.value);
-  return <><SiteHeader active="catalogo" authenticated /><main className="shell customer-detail">
+  return <><SiteHeader active="catalogo" authenticated={Boolean(user)} /><main className="shell customer-detail">
     <Link className="customer-link" href="/catalogo">← Volver al catálogo</Link>
     <div className="customer-detail-grid">
       <ProductGallery photos={product.fotos} name={product.nombre} />
@@ -33,7 +32,8 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
         {product.descripcion && <p className="customer-description">{product.descripcion}</p>}
         {details.length > 0 && <dl className="customer-product-specs">{details.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
         <div className="customer-detail-actions">
-          <RequestDrawer product={{ id: product.id, nombre: product.nombre }} whatsapp={brand.whatsapp} />
+          {user ? <RequestDrawer product={{ id: product.id, nombre: product.nombre }} whatsapp={brand.whatsapp} />
+            : <Link className="button" href="/login">Inicia sesión para solicitar una prenda</Link>}
           {contact && <a className="button secondary" href={contact} target="_blank" rel="noreferrer">Consultar por WhatsApp</a>}
         </div>
       </section>

@@ -63,8 +63,8 @@
 .customer-welcome {
   display: grid;
   grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr);
-  min-height: clamp(24rem, 42vw, 34rem);
-  margin-block: clamp(1rem, 4vw, 3.35rem);
+  min-height: clamp(16rem, 26vw, 22rem);
+  margin-block-start: clamp(.85rem, 3vw, 2rem);
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 1.3rem;
@@ -75,12 +75,12 @@
   display: grid;
   align-content: center;
   justify-items: start;
-  gap: 1.15rem;
-  padding: clamp(1.45rem, 5vw, 4rem);
+  gap: .9rem;
+  padding: clamp(1.1rem, 3vw, 3.1rem);
 }
 
 .customer-welcome h1,
-.customer-catalog h1,
+.customer-catalog-head :is(h1, h2),
 .customer-detail h1,
 .customer-auth h1 {
   font: 630 clamp(2.25rem, 5.5vw, 3.9rem)/1.08 var(--serif);
@@ -90,7 +90,7 @@
 
 .customer-welcome p { max-width: 33ch; }
 .customer-actions .button, .customer-filters button { border-radius: 99px; }
-.customer-welcome-image { width: 100%; height: 100%; min-height: 14rem; object-fit: cover; }
+.customer-welcome-image { width: 100%; height: 100%; min-height: 0; max-height: 22rem; object-fit: cover; }
 
 .customer-auth {
   width: min(29rem, calc(100% - 2rem));
@@ -198,7 +198,7 @@
 @media (max-width: 900px) { .customer-product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 640px) {
   .customer-welcome, .customer-detail-grid { grid-template-columns: 1fr; }
-  .customer-welcome-image { max-height: 18rem; }
+  .customer-welcome-image { height: clamp(8.5rem, 37vw, 13rem); }
   .customer-header-inner { gap: .3rem .8rem; }
   .customer-header nav { gap: .05rem .75rem; font-size: .92rem; }
   .customer-product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

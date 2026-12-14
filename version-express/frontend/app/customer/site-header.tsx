@@ -15,9 +15,9 @@ export async function SiteHeader({ active, authenticated = false }: {
           : <span className="customer-monogram" aria-hidden="true">DA</span>}
         <strong>{brand.nombre_comercial}</strong>
       </Link>
-      <nav aria-label={authenticated ? "Catálogo y solicitudes" : "Acceso"}>
+      <nav aria-label="Navegación de la tienda">
+        <Link className="customer-link" href="/catalogo" aria-current={active === "catalogo" ? "page" : undefined}>Catálogo</Link>
         {authenticated ? <>
-          <Link className="customer-link" href="/catalogo" aria-current={active === "catalogo" ? "page" : undefined}>Catálogo</Link>
           <Link className="customer-link" href="/mis-solicitudes" aria-current={active === "solicitudes" ? "page" : undefined}>Mis solicitudes</Link>
           <SignOut />
         </> : <Link className="customer-link" href="/login">Iniciar sesión</Link>}

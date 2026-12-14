@@ -4,12 +4,12 @@
 version-express/
 ├── database/        # Esquema PostgreSQL y datos de demostración
 ├── backend/         # API Express, autenticación, fotos y operaciones del taller
-├── frontend/        # Next.js, catálogo privado, PWA y panel administrativo
+├── frontend/        # Next.js, catálogo público, PWA y panel administrativo
 ├── render.yaml
 └── package.json
 ```
 
-El cliente inicia sesión para explorar el catálogo, enviar solicitudes con fotos y consultar su estado. El taller recibe las solicitudes en el panel, puede contactar al cliente por WhatsApp y puede convertir cada solicitud en un pedido. El panel actualiza su bandeja y sus indicadores cada 10 segundos mientras la pestaña está visible.
+El catálogo se puede explorar desde la portada sin iniciar sesión. El cliente inicia sesión para enviar solicitudes con fotos y consultar su estado. El taller recibe las solicitudes en el panel, puede contactar al cliente por WhatsApp y puede convertir cada solicitud en un pedido. El panel actualiza su bandeja y sus indicadores cada 10 segundos mientras la pestaña está visible.
 
 ## Desarrollo local
 

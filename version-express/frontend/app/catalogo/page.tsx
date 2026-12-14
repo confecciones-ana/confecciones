@@ -1,17 +1,12 @@
-import { api } from "@/lib/api";
-import { requireCustomer, type Category, type Product } from "@/lib/customer";
-import { catalogPageSize } from "@/lib/customer-format";
-import { CatalogGrid } from "../customer/catalog-grid";
+import { session } from "@/lib/api";
+import { CatalogSection } from "../customer/catalog-section";
 import { SiteHeader } from "../customer/site-header";
 
 export const metadata = { title: "Catálogo", robots: { index: false, follow: false } };
 
 export default async function CatalogPage() {
-  await requireCustomer();
-  const [entries, products] = await Promise.all([
-    api<Category[]>("/api/catalogo/categorias"), api<Product[]>(`/api/catalogo/productos?limite=${catalogPageSize}`),
-  ]);
-  return <><SiteHeader active="catalogo" authenticated /><main className="shell customer-catalog">
-    <CatalogGrid categories={entries} products={products} />
+  const user = await session().catch(() => null);
+  return <><SiteHeader active="catalogo" authenticated={Boolean(user)} /><main>
+    <CatalogSection />
   </main></>;
 }

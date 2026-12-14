@@ -70,7 +70,7 @@ function matchesVersion(expected: string, requested: string) {
   return first.length === second.length && timingSafeEqual(first, second);
 }
 
-export async function requireAuth(req: Request, _res: Response, next: NextFunction) {
+async function userFromToken(req: Request): Promise<User> {
   const token = req.get("Authorization")?.match(/^Bearer ([A-Za-z0-9_.-]+)$/i)?.[1];
   if (!token || token.length > 4096) throw new HttpError(401, "Inicia sesión para continuar.");
   let claims: jwt.JwtPayload | string;
@@ -83,7 +83,22 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
   if (!user?.activo || !matchesVersion(tokenVersion(user.password_hash), claims.v)) {
     throw new HttpError(401, "Tu sesión ya no está activa.");
   }
-  req.user = publicUser(user);
+  return publicUser(user);
+}
+
+export async function requireAuth(req: Request, _res: Response, next: NextFunction) {
+  req.user = await userFromToken(req);
+  next();
+}
+
+export async function optionalAuth(req: Request, _res: Response, next: NextFunction) {
+  if (req.get("Authorization")) {
+    try {
+      req.user = await userFromToken(req);
+    } catch (error) {
+      if (!(error instanceof HttpError) || error.status !== 401) throw error;
+    }
+  }
   next();
 }
 

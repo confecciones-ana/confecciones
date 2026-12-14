@@ -29,7 +29,18 @@ const session = async (path, options) => {
 };
 
 await http("/api/health");
-await http("/api/catalogo/productos", { status: 401 });
+const products = await get("/api/catalogo/productos");
+const product = products.find((item) => item.disponible);
+assert(product, "Carga al menos un producto disponible antes de probar.");
+assert(!Object.hasOwn(product, "costo"));
+assert((await get("/api/catalogo/categorias")).length > 0);
+assert.equal((await get(`/api/catalogo/productos/${product.id}`)).nombre, product.nombre);
+for (const path of ["/", "/catalogo"]) {
+  const html = await (await http(path)).text();
+  assert(html.includes(`href="/catalogo/${product.id}"`), `Falta la prenda en ${path}.`);
+}
+await http(`/catalogo/${product.id}`);
+await http("/api/admin/dashboard", { status: 401 });
 const admin = await session("/api/auth/login", login(process.env.ADMIN_EMAIL || "admin@donaana.com", process.env.DEMO_ADMIN_PASSWORD));
 const previous = await get("/api/admin/live-status", admin);
 const suffix = `${Date.now()}-${randomInt(1000, 9999)}`;
@@ -40,10 +51,6 @@ const customer = await session("/api/auth/register", {
 });
 await http("/api/admin/dashboard", { cookie: customer, status: 403 });
 await http("/api/auth/logout", { method: "POST", cookie: customer, status: 403, origin: "http://otro.example" });
-const products = await get("/api/catalogo/productos", customer);
-const product = products.find((item) => item.disponible);
-assert(product, "Carga al menos un producto disponible antes de probar.");
-assert(!Object.hasOwn(product, "costo"));
 const image = await sharp({ create: { width: 240, height: 280, channels: 3, background: "#967064" } }).webp().toBuffer();
 const form = new FormData();
 form.set("producto_referencia_id", product.id);
@@ -93,4 +100,4 @@ const customerHistory = await get("/api/solicitudes/mias", customer);
 assert.equal(customerHistory.find(({ id }) => id === request.id).estado, "aceptada");
 assert.match(await (await http(`/admin/solicitudes?id=${request.id}`, { cookie: admin })).text(), new RegExp(request.numero));
 assert.match(await (await http("/mis-solicitudes", { cookie: customer })).text(), new RegExp(request.numero));
-console.log(`Flujo real verificado: registro, catálogo privado, 5 fotos, bandeja, ${request.numero}, conversión única ${order.numero}, abono y reposición de existencias.`);
+console.log(`Flujo real verificado: catálogo público, registro, 5 fotos, bandeja, ${request.numero}, conversión única ${order.numero}, abono y reposición de existencias.`);
