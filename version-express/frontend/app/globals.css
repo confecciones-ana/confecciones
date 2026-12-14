@@ -1,19 +1,5 @@
 @import "tailwindcss";
 
-@font-face {
-  font-family: "DM Sans";
-  src: url("@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2") format("woff2");
-  font-weight: 100 1000;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Playfair Display";
-  src: url("@fontsource-variable/playfair-display/files/playfair-display-latin-wght-normal.woff2") format("woff2");
-  font-weight: 400 900;
-  font-display: swap;
-}
-
 :root {
   --primary: #743b25;
   --secondary: #f4e8db;
@@ -22,8 +8,8 @@
   --ink: #2c2520;
   --muted: #625750;
   --line: #e4d8cb;
-  --sans: "DM Sans", "Segoe UI", sans-serif;
-  --serif: "Playfair Display", Georgia, serif;
+  --sans: "DM Sans Variable", "Segoe UI", sans-serif;
+  --serif: "Playfair Display Variable", Georgia, serif;
 }
 
 * { box-sizing: border-box; }

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import type { CSSProperties, ReactNode } from "react";
 import { brandColor, getBrand } from "@/lib/customer";
 import { InstallWorker } from "./customer/install-worker";
+import "@fontsource-variable/dm-sans/wght.css";
+import "@fontsource-variable/playfair-display/wght.css";
 import "./globals.css";
 import "./customer/customer.css";
 
