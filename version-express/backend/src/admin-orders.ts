@@ -4,10 +4,13 @@ import { phone, signedIn } from "./auth.js";
 import { db, transaction } from "./db.js";
 import { blankToNull, checked, fecha, HttpError, id, money, optionalFilter, optionalText, orderState, paymentMethod,
   requiredText, rowOr404, stockMovement } from "./http.js";
+import { workshopDate } from "./workshop-date.js";
 
 const bogotaToday = "(now() at time zone 'America/Bogota')::date";
 const activeOrder = "estado not in ('cancelado','entregado')";
-const salesToday = `tipo='venta_directa' and estado<>'cancelado' and fecha_recibido=${bogotaToday}`;
+const saleOn = (day: string) => `((tipo='venta_directa' and estado<>'cancelado' and fecha_recibido=${day})
+  or (tipo='encargo' and estado='entregado' and fecha_entrega_real=${day}))`;
+const salesToday = saleOn(bogotaToday);
 const upcomingOrders = `${activeOrder} and fecha_requerida between ${bogotaToday} and ${bogotaToday}+7`;
 const pastDue = `${activeOrder} and fecha_requerida < ${bogotaToday}`;
 
@@ -82,6 +85,31 @@ adminCustomers.put("/:id", async (req, res) => {
 
 const orderProjection = "p.*,c.nombre cliente,c.telefono";
 const orderFrom = "from pedidos p join clientes c on c.id=p.cliente_id";
+const salesPageSize = 50;
+
+dashboard.get("/ventas", async (req, res) => {
+  const today = workshopDate();
+  const day = optionalFilter(fecha, req.query.fecha) ?? today;
+  if (day > today) throw new HttpError(400, "Elige la fecha de hoy o un día anterior.");
+  const page = optionalFilter(z.coerce.number().int().min(1).max(10_000), req.query.pagina) ?? 1;
+  const { rows: [report] } = await db.query(`with ventas as (
+    select id, numero, cliente_id, tipo, descripcion, estado_pago, total, saldo
+    from pedidos where ${saleOn("$1::date")}
+  ), pagina as (
+    select v.id, v.numero, c.nombre cliente, v.tipo, v.descripcion, v.estado_pago,
+      v.total::text total, v.saldo::text saldo, coalesce((select jsonb_agg(jsonb_build_object(
+        'id',i.id::text,'descripcion',i.descripcion,'cantidad',i.cantidad) order by i.id)
+        from pedido_items i where i.pedido_id=v.id),'[]') items
+    from ventas v join clientes c on c.id=v.cliente_id
+    order by v.id desc limit $2 offset $3
+  ) select $1::date::text fecha, count(*)::int cantidad, coalesce(sum(total),0)::text total_vendido,
+    coalesce(sum(saldo),0)::text saldo_actual,
+    (select coalesce(sum(g.monto),0)::text from pagos g where g.fecha=$1::date) cobrado,
+    coalesce((select jsonb_agg(to_jsonb(pagina) || jsonb_build_object('id',id::text) order by id desc) from pagina),'[]') ventas from ventas`,
+  [day, salesPageSize, (page - 1) * salesPageSize]);
+  res.json({ ...report, pagina: page, hay_mas: page * salesPageSize < report.cantidad });
+});
+
 const details = `${orderProjection},
   coalesce((select jsonb_agg(jsonb_build_object('id',i.id::text,'producto_id',i.producto_id::text,'descripcion',i.descripcion,
     'cantidad',i.cantidad,'precio_unitario',i.precio_unitario::text) order by i.id) from pedido_items i where i.pedido_id=p.id),'[]') items,

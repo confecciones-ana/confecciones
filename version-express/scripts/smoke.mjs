@@ -7,7 +7,10 @@ if (process.env.TALLER_SMOKE_LOCAL !== "1") {
   throw new Error("Activa TALLER_SMOKE_LOCAL=1 solo con la instancia local conectada a una base de prueba. Este recorrido crea datos.");
 }
 if (existsSync("backend/.env")) process.loadEnvFile("backend/.env");
-const base = "http://localhost:3100";
+const base = new URL(process.env.TALLER_SMOKE_URL || "http://localhost:3100").origin;
+if (!/^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/.test(base)) {
+  throw new Error("Las pruebas que crean datos solo se ejecutan en una URL local.");
+}
 const date = new Intl.DateTimeFormat("en-CA", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "America/Bogota" }).format(new Date());
 const login = (correo, contrasena) => ({ method: "POST", json: { correo, contrasena } });
 
@@ -41,6 +44,7 @@ for (const path of ["/", "/catalogo"]) {
 }
 await http(`/catalogo/${product.id}`);
 await http("/api/admin/dashboard", { status: 401 });
+await http("/api/admin/ventas", { status: 401 });
 const admin = await session("/api/auth/login", login(process.env.ADMIN_EMAIL || "admin@donaana.com", process.env.DEMO_ADMIN_PASSWORD));
 const previous = await get("/api/admin/live-status", admin);
 const suffix = `${Date.now()}-${randomInt(1000, 9999)}`;
@@ -50,17 +54,35 @@ const customer = await session("/api/auth/register", {
     contrasena: `Prueba-${suffix}!`, acepta_datos: true },
 });
 await http("/api/admin/dashboard", { cookie: customer, status: 403 });
+await http("/api/admin/ventas", { cookie: customer, status: 403 });
 await http("/api/auth/logout", { method: "POST", cookie: customer, status: 403, origin: "http://otro.example" });
+const calendarDay = (days) => {
+  const future = new Date(`${date}T00:00:00Z`);
+  future.setUTCDate(future.getUTCDate() + days);
+  return future.toISOString().slice(0, 10);
+};
+for (const invalid of [calendarDay(-1), date, calendarDay(91), "2026-02-30"]) {
+  await http("/api/solicitudes", {
+    method: "POST", cookie: customer, status: 400,
+    json: { descripcion: "Fecha fuera del rango", fecha_deseada: invalid },
+  });
+}
+assert.equal((await get("/api/solicitudes/mias", customer)).length, 0);
+const validDate = calendarDay(1);
+const requestPage = await (await http("/solicitudes/nueva", { cookie: customer })).text();
+assert(requestPage.includes(`min="${validDate}"`) && requestPage.includes(`max="${calendarDay(90)}"`));
 const image = await sharp({ create: { width: 240, height: 280, channels: 3, background: "#967064" } }).webp().toBuffer();
 const form = new FormData();
 form.set("producto_referencia_id", product.id);
 form.set("descripcion", `Verificación local ${suffix}. Ajuste de prenda.`);
 form.set("talla_medidas", "Talla M");
+form.set("fecha_deseada", validDate);
 form.set("presupuesto", "45000");
 for (let i = 1; i <= 5; i++) form.append("fotos", new Blob([image], { type: "image/webp" }), `referencia-${i}.webp`);
 const request = await (await http("/api/solicitudes", { method: "POST", cookie: customer, form, status: 201 })).json();
 assert.match(request.numero, /^SOL-/);
 assert.equal(request.fotos.length, 5);
+assert.equal(request.fecha_deseada.slice(0, 10), validDate);
 assert((await get("/api/solicitudes/mias", customer)).some(({ id }) => id === request.id));
 await http(request.fotos[0].url, { status: 401 });
 for (const cookie of [customer, admin]) {
@@ -80,11 +102,17 @@ const orderPath = `/api/admin/pedidos/${orders[0].id}`;
 const order = await get(orderPath, admin);
 assert.equal(order.adjuntos.length, 5);
 assert.equal(Number(order.saldo), 45000);
+const salesPath = `/api/admin/ventas?fecha=${date}`;
+const beforePayment = await get(salesPath, admin);
 const afterPayment = await (await http(`${orderPath}/pagos`, {
   method: "POST", cookie: admin, status: 201, json: { monto: 20000, forma_pago: "nequi", fecha: date },
 })).json();
 assert.equal(afterPayment.estado_pago, "abono");
 assert.equal(Number(afterPayment.saldo), 25000);
+const beforeSale = await get(salesPath, admin);
+assert.equal(Number(beforeSale.cobrado), Number(beforePayment.cobrado) + 20000);
+assert.equal(beforeSale.total_vendido, beforePayment.total_vendido);
+await http(`/api/admin/ventas?fecha=${calendarDay(1)}`, { cookie: admin, status: 400 });
 
 const before = await get("/api/admin/inventario", admin);
 const stock = before.productos.find(({ id }) => id === product.id).stock_actual;
@@ -94,10 +122,28 @@ const sale = await (await http("/api/admin/pedidos", {
 })).json();
 const inventory = async () => (await get("/api/admin/inventario", admin)).productos.find(({ id }) => id === product.id).stock_actual;
 assert.equal(await inventory(), stock - 1);
+const afterSale = await get(salesPath, admin);
+assert.equal(afterSale.cantidad, beforeSale.cantidad + 1);
+assert.equal(Number(afterSale.total_vendido), Number(beforeSale.total_vendido) + Number(sale.total));
+assert.equal(afterSale.cobrado, beforeSale.cobrado);
+assert(afterSale.ventas.some(({ id, items }) => id === sale.id && items.some(({ cantidad }) => cantidad === 1)));
+assert(!(await get(`/api/admin/ventas?fecha=${calendarDay(-1)}`, admin)).ventas.some(({ id }) => id === sale.id));
+assert.match(await (await http(`/admin/ventas?fecha=${date}`, { cookie: admin })).text(), new RegExp(sale.numero));
+const registerSale = await (await http("/admin/pedidos/nuevo?tipo=venta_directa", { cookie: admin })).text();
+assert.match(registerSale, /<option[^>]*value="venta_directa"[^>]*selected/);
 await http(`/api/admin/pedidos/${sale.id}/estado`, { method: "PATCH", cookie: admin, json: { estado: "cancelado", motivo_cancelacion: "Verificación local de reposición" } });
 assert.equal(await inventory(), stock);
+assert.equal((await get(salesPath, admin)).total_vendido, beforeSale.total_vendido);
+await http(`${orderPath}/estado`, { method: "PATCH", cookie: admin, json: { estado: "entregado" } });
+const afterDelivery = await get(salesPath, admin);
+assert.equal(Number(afterDelivery.total_vendido), Number(beforeSale.total_vendido) + 45000);
+assert.equal(afterDelivery.cobrado, beforeSale.cobrado);
 const customerHistory = await get("/api/solicitudes/mias", customer);
 assert.equal(customerHistory.find(({ id }) => id === request.id).estado, "aceptada");
 assert.match(await (await http(`/admin/solicitudes?id=${request.id}`, { cookie: admin })).text(), new RegExp(request.numero));
 assert.match(await (await http("/mis-solicitudes", { cookie: customer })).text(), new RegExp(request.numero));
-console.log(`Flujo real verificado: catálogo público, registro, 5 fotos, bandeja, ${request.numero}, conversión única ${order.numero}, abono y reposición de existencias.`);
+for (const optionalDate of [calendarDay(90), ""]) {
+  await http("/api/solicitudes", { method: "POST", cookie: customer, status: 201,
+    json: { descripcion: "Verificación de fecha permitida", fecha_deseada: optionalDate } });
+}
+console.log(`Flujo verificado: catálogo público, registro, fechas, fotos, bandeja, ${request.numero}, conversión única ${order.numero}, ventas por fecha, abono, entrega y reposición de existencias.`);

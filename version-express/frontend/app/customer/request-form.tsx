@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react";
 import type { CustomRequest } from "@/lib/customer";
 import { whatsappUrl } from "@/lib/customer-format";
 import { preparePhoto } from "@/lib/prepare-photo";
+import { requestDateRange } from "../../../backend/src/workshop-date";
 
 export function RequestForm({ product, whatsapp }: { product?: { id: string; nombre: string }; whatsapp?: string | null }) {
   const router = useRouter();
@@ -13,6 +14,7 @@ export function RequestForm({ product, whatsapp }: { product?: { id: string; nom
   const [error, setError] = useState("");
   const [created, setCreated] = useState<CustomRequest | null>(null);
   const [photos, setPhotos] = useState<File[]>([]);
+  const { min, max } = requestDateRange();
 
   function addPhotos(files: FileList) {
     const incoming = Array.from(files);
@@ -66,7 +68,10 @@ export function RequestForm({ product, whatsapp }: { product?: { id: string; nom
       <label>Tela<input name="tela" maxLength={120} /></label>
       <label>Talla o medidas<input name="talla_medidas" maxLength={300} /></label>
       <label>Presupuesto (COP)<input name="presupuesto" type="number" min="0" step="1" /></label>
-      <label>Fecha deseada<input name="fecha_deseada" type="date" /></label>
+      <label>Fecha deseada (opcional)
+        <input name="fecha_deseada" type="date" min={min} max={max} aria-describedby="request-date-help" />
+        <small id="request-date-help" className="muted">Desde mañana y hasta 90 días. El taller confirma la entrega.</small>
+      </label>
     </div>
     <label className="customer-dropzone" onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
       event.preventDefault();

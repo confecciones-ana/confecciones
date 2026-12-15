@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import type { Customer, Product } from "../../types";
 
-export function NewOrderForm({ clients, products, currentDate }: { clients: Customer[]; products: Product[]; currentDate: string }) {
+export function NewOrderForm({ clients, products, currentDate, directSale }: { clients: Customer[]; products: Product[]; currentDate: string; directSale: boolean }) {
   const router = useRouter();
   const sequence = useRef(1);
   const [rows, setRows] = useState([0]);
@@ -48,7 +48,7 @@ export function NewOrderForm({ clients, products, currentDate }: { clients: Cust
       <label>Cliente<select name="cliente_id" required defaultValue=""><option value="">Selecciona un cliente</option>
         {clients.map((client) => <option key={client.id} value={client.id}>{client.nombre} · {client.telefono}</option>)}
       </select></label>
-      <label>Tipo<select name="tipo"><option value="encargo">Encargo</option><option value="venta_directa">Venta directa</option></select></label>
+      <label>Tipo<select name="tipo" defaultValue={directSale ? "venta_directa" : "encargo"}><option value="encargo">Encargo</option><option value="venta_directa">Venta directa</option></select></label>
       <label className="admin-span">Descripción del pedido<textarea name="descripcion" required maxLength={4000} /></label>
       <label>Fecha de recepción<input type="date" name="fecha_recibido" defaultValue={currentDate} required /></label>
       <label>Fecha de entrega<input type="date" name="fecha_requerida" defaultValue={currentDate} required /></label>

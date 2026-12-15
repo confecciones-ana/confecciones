@@ -10,7 +10,7 @@ export default async function Dashboard() {
     { label: "Solicitudes nuevas", value: status.solicitudes_nuevas, href: "/admin/solicitudes", icon: Mail, tone: "critical" },
     { label: "Por entregar", value: status.pedidos_proximos, href: "/admin/pedidos?vista=proximos", icon: CalendarClock },
     { label: "Vencidos", value: status.pedidos_vencidos, href: "/admin/pedidos?vista=vencidos", icon: TimerOff, tone: "warning" },
-    { label: "Ventas de hoy", value: status.ventas_hoy, href: "/admin/pedidos?vista=ventas", icon: ShoppingBag },
+    { label: "Ventas de hoy", value: status.ventas_hoy, href: "/admin/ventas", icon: ShoppingBag },
     { label: "Stock bajo", value: status.stock_bajo, href: "/admin/inventario?stock=bajo", icon: Boxes, tone: "warning" },
   ];
 

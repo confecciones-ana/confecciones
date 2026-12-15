@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Boxes, House, List, LogOut, Mail, MoreHorizontal, Package, Settings, ShoppingBag, Users } from "lucide-react";
+import { Boxes, House, List, LogOut, Mail, MoreHorizontal, Package, Receipt, Settings, ShoppingBag, Users } from "lucide-react";
 import type { LiveStatus } from "./types";
 
 const nav = [
   { label: "Inicio", href: "/admin", icon: House },
   { label: "Solicitudes", href: "/admin/solicitudes", icon: Mail },
   { label: "Pedidos", href: "/admin/pedidos", icon: ShoppingBag },
+  { label: "Ventas", href: "/admin/ventas", icon: Receipt },
   { label: "Inventario", href: "/admin/inventario", icon: Boxes },
   { label: "Productos", href: "/admin/productos", icon: Package },
   { label: "Categorías", href: "/admin/categorias", icon: List },

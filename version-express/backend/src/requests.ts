@@ -4,6 +4,7 @@ import { requireAuth, signedIn } from "./auth.js";
 import { db, transaction } from "./db.js";
 import { blankToNull, fecha, HttpError, id, money, optionalFilter, optionalText, requestState, requiredText, rowOr404 } from "./http.js";
 import { attachedFiles, imageUpload, withImages } from "./media.js";
+import { requestDateRange } from "./workshop-date.js";
 
 export type RequestRecord = {
   id: string; numero: string; cliente_id: string; producto_referencia_id: string | null; producto: string | null;
@@ -37,6 +38,10 @@ customerRequests.post("/", imageUpload.array("fotos", 5), async (req, res) => {
   const user = signedIn(req);
   if (user.rol !== "cliente") throw new HttpError(403, "Ingresa con una cuenta de cliente para enviar solicitudes.");
   const input = newRequest.parse(req.body);
+  const { min, max } = requestDateRange();
+  if (input.fecha_deseada && (input.fecha_deseada < min || input.fecha_deseada > max)) {
+    throw new HttpError(400, "Elige una fecha deseada entre mañana y los próximos 90 días.");
+  }
   const files = attachedFiles(req);
   const request = await withImages(files, true, (sources) => transaction(async (client) => {
     const { rows: [customer] } = await client.query<{ id: string }>("select id from clientes where usuario_id=$1", [user.id]);
