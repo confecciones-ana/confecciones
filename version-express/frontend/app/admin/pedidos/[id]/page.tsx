@@ -60,6 +60,14 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
       {!!order.pagos?.length && <ul className="admin-list">{order.pagos.map((payment) => <li key={payment.id}>
         <div><strong>{money(payment.monto)}</strong><small>{payment.nota}</small></div>
         <span>{paymentMethods[payment.forma_pago as keyof typeof paymentMethods]}</span><span>{date(payment.fecha)}</span>
+        {payment.anulado_en ? <div><StateBadge value="Anulado" tone="warning" />
+          <p>{payment.motivo_anulacion}</p><small>{date(payment.anulado_en)} · {payment.anulado_por}</small>
+        </div> : <details><summary>Anular abono</summary>
+          <AdminForm endpoint={`${endpoint}/pagos/${payment.id}/anular`} label="Confirmar anulación"
+            confirm="¿Confirmas que este abono debe quedar anulado?" message="Abono anulado.">
+            <label>Motivo<input name="motivo" required maxLength={500} /></label>
+          </AdminForm>
+        </details>}
       </li>)}</ul>}
     </section>
   </>;

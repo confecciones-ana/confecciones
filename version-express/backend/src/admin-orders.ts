@@ -104,7 +104,7 @@ dashboard.get("/ventas", async (req, res) => {
     order by v.id desc limit $2 offset $3
   ) select $1::date::text fecha, count(*)::int cantidad, coalesce(sum(total),0)::text total_vendido,
     coalesce(sum(saldo),0)::text saldo_actual,
-    (select coalesce(sum(g.monto),0)::text from pagos g where g.fecha=$1::date) cobrado,
+    (select coalesce(sum(g.monto),0)::text from pagos_vigentes g where g.fecha=$1::date) cobrado,
     coalesce((select jsonb_agg(to_jsonb(pagina) || jsonb_build_object('id',id::text) order by id desc) from pagina),'[]') ventas from ventas`,
   [day, salesPageSize, (page - 1) * salesPageSize]);
   res.json({ ...report, pagina: page, hay_mas: page * salesPageSize < report.cantidad });
@@ -116,7 +116,9 @@ const details = `${orderProjection},
   coalesce((select jsonb_agg(jsonb_build_object('id',a.id::text,'url','/api/media/pedidos/'||a.id::text) order by a.id)
     from pedido_adjuntos a where a.pedido_id=p.id),'[]') adjuntos,
   coalesce((select jsonb_agg(jsonb_build_object('id',g.id::text,'monto',g.monto::text,'forma_pago',g.forma_pago,
-    'fecha',g.fecha,'nota',g.nota,'usuario_id',g.usuario_id) order by g.fecha desc,g.id desc) from pagos g where g.pedido_id=p.id),'[]') pagos`;
+    'fecha',g.fecha,'nota',g.nota,'usuario_id',g.usuario_id,'motivo_anulacion',a.motivo,'anulado_en',a.creada_en,
+    'anulado_por',u.nombre) order by g.fecha desc,g.id desc) from pagos g left join pagos_anulaciones a on a.pago_id=g.id
+    left join usuarios u on u.id=a.usuario_id where g.pedido_id=p.id),'[]') pagos`;
 
 async function readOrder(key: string) {
   const { rows: [order] } = await db.query(`select ${details} ${orderFrom} where p.id=$1`, [key]);
@@ -227,4 +229,23 @@ adminOrders.post("/:id/pagos", async (req, res) => {
   if (cents(monto) < 1n) throw new HttpError(400, "El pago debe ser mayor a cero.");
   await db.query("select * from registrar_pago($1,$2,$3,$4,$5,$6)", [key, monto, forma_pago, signedIn(req).id, nota, fecha]);
   res.status(201).json(await readOrder(key));
+});
+
+const voidPayment = z.object({ motivo: requiredText(500) });
+
+adminOrders.post("/:id/pagos/:pagoId/anular", async (req, res) => {
+  const key = id.parse(req.params.id);
+  const paymentId = id.parse(req.params.pagoId);
+  const { motivo } = voidPayment.parse(req.body);
+  const user = signedIn(req);
+  await transaction(async (client) => {
+    const { rows: [order] } = await client.query("select id from pedidos where id=$1 for update", [key]);
+    rowOr404(order, "El pedido");
+    const { rows: [payment] } = await client.query("select id from pagos where id=$1 and pedido_id=$2", [paymentId, key]);
+    rowOr404(payment, "El abono");
+    const result = await client.query(`insert into pagos_anulaciones(pago_id,usuario_id,motivo)
+      values($1,$2,$3) on conflict (pago_id) do nothing`, [paymentId, user.id, motivo]);
+    if (result.rowCount) await client.query("update pedidos set saldo=saldo where id=$1", [key]);
+  });
+  res.json(await readOrder(key));
 });

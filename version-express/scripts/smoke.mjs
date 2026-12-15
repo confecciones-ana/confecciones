@@ -138,6 +138,31 @@ await http(`${orderPath}/estado`, { method: "PATCH", cookie: admin, json: { esta
 const afterDelivery = await get(salesPath, admin);
 assert.equal(Number(afterDelivery.total_vendido), Number(beforeSale.total_vendido) + 45000);
 assert.equal(afterDelivery.cobrado, beforeSale.cobrado);
+const inventoryBeforeVoid = await get("/api/admin/inventario", admin);
+const pay = afterPayment.pagos[0];
+const voidPath = `${orderPath}/pagos/${pay.id}/anular`;
+await http(voidPath, { method: "POST", cookie: customer, json: { motivo: "Prueba" }, status: 403 });
+await http(voidPath, { method: "POST", cookie: admin, json: { motivo: "  " }, status: 400 });
+await http(`/api/admin/pedidos/${sale.id}/pagos/${pay.id}/anular`, { method: "POST", cookie: admin, json: { motivo: "Prueba" }, status: 404 });
+const voidRequest = { method: "POST", cookie: admin, json: { motivo: "Abono de prueba" } };
+const results = await Promise.all([0, 1].map(async () => (await http(voidPath, voidRequest)).json()));
+for (const result of results) {
+  assert.equal(result.estado, "entregado");
+  assert.equal(result.estado_pago, "pendiente");
+  assert.equal(Number(result.saldo), 45000);
+  assert.equal(result.pagos.length, 1);
+  assert.equal(result.pagos[0].motivo_anulacion, "Abono de prueba");
+}
+const afterVoid = await get(salesPath, admin);
+assert.equal(afterVoid.cobrado, beforePayment.cobrado);
+assert.equal(afterVoid.total_vendido, afterDelivery.total_vendido);
+assert.deepEqual(await get("/api/admin/inventario", admin), inventoryBeforeVoid);
+assert.match(await (await http(`/admin/pedidos/${order.id}`, { cookie: admin })).text(), /Abono de prueba/);
+const replacement = await (await http(`${orderPath}/pagos`, {
+  method: "POST", cookie: admin, status: 201, json: { monto: 45000, forma_pago: "efectivo", fecha: date },
+})).json();
+assert.equal(replacement.estado_pago, "pagado");
+assert.equal(Number(replacement.saldo), 0);
 const customerHistory = await get("/api/solicitudes/mias", customer);
 assert.equal(customerHistory.find(({ id }) => id === request.id).estado, "aceptada");
 assert.match(await (await http(`/admin/solicitudes?id=${request.id}`, { cookie: admin })).text(), new RegExp(request.numero));
@@ -146,4 +171,4 @@ for (const optionalDate of [calendarDay(90), ""]) {
   await http("/api/solicitudes", { method: "POST", cookie: customer, status: 201,
     json: { descripcion: "Verificación de fecha permitida", fecha_deseada: optionalDate } });
 }
-console.log(`Flujo verificado: catálogo público, registro, fechas, fotos, bandeja, ${request.numero}, conversión única ${order.numero}, ventas por fecha, abono, entrega y reposición de existencias.`);
+console.log(`Flujo verificado: catálogo, fechas, solicitudes, ventas, abonos y anulación sin movimientos de inventario (${order.numero}).`);

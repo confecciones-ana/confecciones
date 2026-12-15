@@ -15,6 +15,7 @@ const args = new Set(process.argv.slice(2));
 const demo = args.has("--demo");
 const admin = args.has("--admin");
 const schema = new URL("../../database/schema.sql", import.meta.url);
+const paymentVoids = new URL("../../database/002-anulaciones-pagos.sql", import.meta.url);
 const seed = new URL("../../database/seed.sql", import.meta.url);
 
 if (demo && process.env.NODE_ENV === "production" && process.env.TALLER_DEMO !== "1") {
@@ -74,6 +75,7 @@ try {
   await client.query("select pg_advisory_xact_lock(847216991)");
   await client.query("create table if not exists taller_esquema(version text primary key, aplicada_en timestamptz not null default now())");
   const installed = await once("001-esquema", async () => client.query(await sqlFile(schema)));
+  await once("002-anulaciones-pagos", async () => client.query(await sqlFile(paymentVoids)));
   const seeded = demo && await once("001-demo", seedDemo);
   const adminCreated = admin && await createAdmin();
   await client.query("commit");
