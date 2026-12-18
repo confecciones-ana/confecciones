@@ -1,8 +1,9 @@
 import Link from "next/link";
+import { MessageCircle } from "lucide-react";
 import { redirect } from "next/navigation";
 import { api } from "@/lib/api";
-import { requireCustomer } from "@/lib/customer";
-import { localDate } from "@/lib/customer-format";
+import { getBrand, requireCustomer } from "@/lib/customer";
+import { localDate, whatsappUrl } from "@/lib/customer-format";
 import { orderStates, paymentMethods, paymentStates } from "@/lib/order-labels";
 import { SiteHeader } from "../../customer/site-header";
 import { RefreshRequests } from "../../customer/refresh-requests";
@@ -26,8 +27,11 @@ type History = {
 const pesos = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const money = (value: string) => pesos.format(Number(value));
 
-function MyOrder({ order }: { order: Order }) {
+function MyOrder({ order, whatsapp }: { order: Order; whatsapp?: string | null }) {
   const cancelled = order.estado === "cancelado";
+  const paymentLink = !cancelled && Number(order.saldo) > 0
+    ? whatsappUrl(whatsapp, `Hola, Doña Ana. Quisiera coordinar el pago de mi pedido ${order.numero}. Me falta pagar ${money(order.saldo)} COP. ¿Cómo puedo hacerlo?`)
+    : undefined;
   return <article className={`panel ${styles.order}`}>
     <header className={styles.row}>
       <div>
@@ -51,6 +55,10 @@ function MyOrder({ order }: { order: Order }) {
       <div><dt>Abonado</dt><dd>{money(order.abonado)}</dd></div>
       <div><dt>Falta por pagar</dt><dd>{money(order.saldo)}</dd></div>
     </dl>
+    {paymentLink && <a className={`button ${styles.whatsapp}`} href={paymentLink} target="_blank" rel="noopener noreferrer"
+      aria-label={`Coordinar pago por WhatsApp del pedido ${order.numero}`}>
+      <MessageCircle size={20} aria-hidden="true" />Coordinar pago por WhatsApp
+    </a>}
     {cancelled && <p className="muted">Este pedido cancelado no cuenta en tus totales.</p>}
     {order.pagos.length ? <section>
       <h3>Abonos y pagos</h3>
@@ -68,7 +76,7 @@ export default async function MyOrders({ searchParams }: { searchParams: Promise
   const user = await requireCustomer();
   if (user.rol !== "cliente") redirect("/admin");
   const page = Math.max(1, Math.min(10000, Math.trunc(Number((await searchParams).pagina)) || 1));
-  const history = await api<History>(`/api/pedidos/mios?pagina=${page}`);
+  const [history, brand] = await Promise.all([api<History>(`/api/pedidos/mios?pagina=${page}`), getBrand()]);
   return <><SiteHeader active="perfil" authenticated />
     <main className={`shell customer-detail ${styles.history}`}>
       <RefreshRequests />
@@ -87,7 +95,7 @@ export default async function MyOrders({ searchParams }: { searchParams: Promise
         {Number(history.pagos_cancelados) > 0 && <p className="panel">
           Tienes {money(history.pagos_cancelados)} en pagos de pedidos cancelados. Consulta con el taller para revisarlos.
         </p>}
-        {history.pedidos.map(order => <MyOrder key={order.id} order={order} />)}
+        {history.pedidos.map(order => <MyOrder key={order.id} order={order} whatsapp={brand.whatsapp} />)}
         {!history.pedidos.length && <p>No hay pedidos en esta página.</p>}
         {(page > 1 || history.hay_mas) && <nav className="customer-actions" aria-label="Páginas de pedidos">
           {page > 1 && <Link className="button secondary" href={`?pagina=${page - 1}`}>Anterior</Link>}

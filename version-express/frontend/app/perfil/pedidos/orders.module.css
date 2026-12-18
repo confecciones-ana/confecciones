@@ -8,6 +8,8 @@
 }
 .history h2 { font-size: 1.18rem; font-weight: 750; }
 .order { display: grid; gap: 1rem; }
+.order .whatsapp { justify-self: center; background: #17643f; gap: .55rem; }
+.whatsapp svg { flex-shrink: 0; }
 .order h3 { font-weight: 700; margin-bottom: .35rem; }
 .order ul { display: grid; gap: .55rem; }
 .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem 1rem; }
