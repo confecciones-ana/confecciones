@@ -2,6 +2,7 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { date, inputParam, money, orderStates, paymentStates, StateBadge } from "../format";
 import type { Order } from "../types";
+import { PaymentReminder } from "../payment-reminder";
 
 const views = { proximos: "Próximos a entregar", vencidos: "Vencidos", ventas: "Ventas del día" };
 
@@ -30,11 +31,16 @@ export default async function Orders({ searchParams }: { searchParams: Promise<R
         </select></label><button className="button secondary">Filtrar</button>
       </form>
       {!orders.length && <p className="muted">No hay pedidos en esta vista.</p>}
-      <div className="admin-records">{orders.map((order) => <article className="admin-record" key={order.id}>
+      <div className="admin-records">
+        {!!orders.length && <div className="admin-columns"><span>Pedido y cliente</span><span>Entrega</span><span>Estado y pago</span><span>Total</span></div>}
+        {orders.map((order) => <article className="admin-record" key={order.id}>
         <Link href={`/admin/pedidos/${order.id}`}><strong>{order.numero} {order.cliente && `· ${order.cliente}`}</strong><small>{order.descripcion}</small></Link>
         <span>{date(order.fecha_requerida)}</span>
-        <div className="admin-actions"><StateBadge value={order.estado} labels={orderStates} /><StateBadge value={order.estado_pago} labels={paymentStates} />{order.urgente && <StateBadge value="Urgente" tone="critical" />}</div>
-        <strong>{money(order.total)}</strong>
+        <div className="admin-actions"><StateBadge value={order.estado} labels={orderStates} />{order.estado !== "cancelado" && <StateBadge value={order.estado_pago} labels={paymentStates} />}{order.urgente && <StateBadge value="Urgente" tone="critical" />}</div>
+        <div className="admin-amount"><strong>{money(order.total)}</strong>
+          {order.estado !== "cancelado" && Number(order.saldo) > 0 && <small>Saldo {money(order.saldo)}</small>}
+          <PaymentReminder order={order} />
+        </div>
       </article>)}</div>
     </section>
   </>;

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { date, inputParam, paymentStates, StateBadge, today } from "../format";
 import type { Order } from "../types";
+import { PaymentReminder } from "../payment-reminder";
 
 type Sale = Pick<Order, "id" | "numero" | "cliente" | "tipo" | "descripcion" | "estado_pago" | "total" | "saldo"> & {
   items: { id: string; descripcion: string; cantidad: number }[];
@@ -45,14 +46,19 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
       <h2 id="sales-list-title">Ventas del {date(report.fecha)}</h2>
       <p className="muted">Se incluyen las ventas directas y los encargos entregados ese día. El dinero recibido incluye abonos a pedidos de otras fechas.</p>
       {report.ventas.length === 0 && <p className="muted">{report.cantidad ? "No hay más ventas en esta página." : "No hay ventas registradas para esta fecha."}</p>}
-      <div className="admin-records">{report.ventas.map((sale) => <article className="admin-record" key={sale.id}>
+      <div className="admin-records">
+        {!!report.ventas.length && <div className="admin-columns"><span>Pedido y cliente</span><span>Artículos</span><span>Pago</span><span>Total</span></div>}
+        {report.ventas.map((sale) => <article className="admin-record" key={sale.id}>
         <Link href={`/admin/pedidos/${sale.id}`}>
           <strong>{sale.numero} · {sale.cliente}</strong>
           <small>{sale.tipo === "encargo" ? "Encargo entregado" : "Venta directa"}</small>
         </Link>
         <div>{sale.items.length ? <ul>{sale.items.map((item) => <li key={item.id}>{item.cantidad} × {item.descripcion}</li>)}</ul> : sale.descripcion}</div>
         <StateBadge value={sale.estado_pago} labels={paymentStates} />
-        <strong>{money(sale.total)}</strong>
+        <div className="admin-amount"><strong>{money(sale.total)}</strong>
+          {Number(sale.saldo) > 0 && <small>Saldo {money(sale.saldo)}</small>}
+          <PaymentReminder order={sale} />
+        </div>
       </article>)}</div>
       {(page > 1 || report.hay_mas) && <nav className="admin-inline" aria-label="Páginas de ventas">
         {page > 1 && <Link className="button secondary" href={pageLink(page - 1)}>Anterior</Link>}

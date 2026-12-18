@@ -4,6 +4,7 @@ import { api, ApiError } from "@/lib/api";
 import { date, inputParam, orderStates, paymentMethods, paymentStates, StateBadge, waLink } from "../../format";
 import type { Customer, Order, OrderItem, Payment } from "../../types";
 import { displayPhone } from "../directory";
+import { PaymentReminder } from "../../payment-reminder";
 
 type HistoryOrder = Pick<Order, "id" | "numero" | "tipo" | "descripcion" | "estado" | "estado_pago" |
   "fecha_recibido" | "fecha_entrega_real" | "total" | "saldo"> & {
@@ -51,6 +52,7 @@ function OrderCard({ order }: { order: HistoryOrder }) {
     </div> : <p className="muted">Sin pagos registrados.</p>}
     <div className="admin-actions">
       <Link href={`/admin/pedidos/${order.id}`} className="button secondary" aria-label={`Ver pedido ${order.numero}`}>Ver pedido</Link>
+      <PaymentReminder order={order} />
     </div>
   </article>;
 }

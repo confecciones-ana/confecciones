@@ -19,7 +19,9 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
     <section className="admin-panel">
       <div className="admin-title"><h2>Existencias</h2><Link href={low ? "/admin/inventario" : "/admin/inventario?stock=bajo"}>{low ? "Ver todas las existencias" : "Ver stock bajo"}</Link></div>
       {!visible.length && <p className="muted">No hay productos en esta vista.</p>}
-      <div className="admin-records">{visible.map((item) => <article className="admin-record" key={item.id}>
+      <div className="admin-records">
+        {!!visible.length && <div className="admin-columns"><span>Producto</span><span>Existencias</span><span>Estado</span></div>}
+        {visible.map((item) => <article className="admin-record" key={item.id}>
         <Link href={`/admin/productos/${item.id}`}><strong>{item.nombre}</strong><small>{item.codigo}</small></Link>
         <strong>{item.stock_actual} unidades</strong>
         <StateBadge value={item.stock_actual === 0 ? "Agotado" : item.stock_actual <= item.stock_minimo ? "Stock bajo" : "En stock"}
@@ -49,6 +51,7 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
         </select></label><button className="button secondary">Filtrar</button>
       </form>
       {!history.length && <p className="muted">No hay movimientos en esta vista.</p>}
+      {!!history.length && <div className="admin-columns"><span>Producto y motivo</span><span>Movimiento</span><span>Fecha</span></div>}
       <ul className="admin-list">{history.map((item) => <li key={item.id}>
         <div><strong>{item.producto || names.get(item.producto_id)}</strong><small>{item.motivo}</small></div>
         <span>{movementTypes[item.tipo as keyof typeof movementTypes]} · {item.cantidad > 0 ? "+" : ""}{item.cantidad} · {item.saldo_anterior} → {item.saldo_nuevo}</span>

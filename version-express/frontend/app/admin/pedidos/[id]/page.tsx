@@ -2,10 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
 import { AdminForm } from "../../admin-form";
+import { PaymentReminder } from "../../payment-reminder";
 import { date, money, orderStates, paymentMethods, paymentStates, StateBadge, today, waLink } from "../../format";
 import type { Order } from "../../types";
 
-export default async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
+export default async function OrderDetail({ params, searchParams }: {
+  params: Promise<{ id: string }>; searchParams: Promise<{ aviso?: string }>;
+}) {
   const { id } = await params;
   if (!/^\d{1,18}$/.test(id)) notFound();
   const endpoint = `/api/admin/pedidos/${id}`;
@@ -50,7 +53,9 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
     </section>
     <section className="admin-panel">
       <div className="admin-title"><h2>Pagos</h2><StateBadge value={order.estado_pago} labels={paymentStates} /></div>
-      <dl className="admin-fields"><div><dt>Total</dt><dd>{money(order.total)}</dd></div><div><dt>Saldo por cobrar</dt><dd>{money(order.saldo)}</dd></div></dl>
+      <dl className="admin-fields"><div><dt>Total</dt><dd>{money(order.total)}</dd></div><div><dt>Saldo por cobrar</dt><dd>{money(order.estado === "cancelado" ? 0 : order.saldo)}</dd></div></dl>
+      {(await searchParams).aviso === "telefono" && <p role="alert" className="admin-error">Revisa el WhatsApp del cliente antes de enviar el recordatorio.</p>}
+      <PaymentReminder order={order} />
       {paymentAllowed && <AdminForm endpoint={`${endpoint}/pagos`} label="Registrar abono" className="admin-form admin-form-grid">
         <label>Monto recibido<input type="number" name="monto" min="1" max={order.saldo} step="1" required /></label>
         <label>Forma<select name="forma_pago">{Object.entries(paymentMethods).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>

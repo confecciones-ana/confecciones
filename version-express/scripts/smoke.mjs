@@ -156,6 +156,25 @@ assert(paymentText.includes(order.numero) && paymentText.includes("25.000") && !
 assert(!paymentLinks(emptyPage).length);
 const partialHtml = await (await http(historyPage, { cookie: admin })).text();
 assert(partialHtml.includes(order.numero) && partialHtml.includes("Nequi") && partialHtml.includes("25.000"));
+const reminderPath = `/admin/pedidos/${order.id}/recordatorio`;
+const reminderHref = `href="${reminderPath}"`;
+async function reminderDestination(cookie, id = order.id) {
+  // Inspeccionamos el destino sin seguir el enlace ni contactar a WhatsApp.
+  const response = await http(`/admin/pedidos/${id}/recordatorio`, { cookie, status: 303 });
+  assert.match(response.headers.get("cache-control"), /no-store/);
+  return new URL(response.headers.get("location"), base);
+}
+assert(partialHtml.includes(reminderHref));
+for (const path of ["/admin/pedidos", `/admin/pedidos/${order.id}`]) {
+  assert((await (await http(path, { cookie: admin })).text()).includes(reminderHref), path);
+}
+assert.equal((await reminderDestination()).pathname, "/login");
+assert.equal((await reminderDestination(customer)).pathname, "/catalogo");
+const reminder = await reminderDestination(admin);
+assert.equal(reminder.origin, "https://wa.me");
+assert.equal(reminder.pathname, "/" + (order.telefono.length === 10 ? "57" : "") + order.telefono);
+const message = reminder.searchParams.get("text");
+assert(message.includes(order.numero) && message.includes("25.000") && !message.includes("45.000"));
 const beforeSale = await get(salesPath, admin);
 assert.equal(Number(beforeSale.cobrado), Number(beforePayment.cobrado) + 20000);
 assert.equal(beforeSale.total_vendido, beforePayment.total_vendido);
@@ -193,6 +212,8 @@ await http(`${orderPath}/estado`, { method: "PATCH", cookie: admin, json: { esta
 const afterDelivery = await get(salesPath, admin);
 assert.equal(Number(afterDelivery.total_vendido), Number(beforeSale.total_vendido) + 45000);
 assert.equal(afterDelivery.cobrado, beforeSale.cobrado);
+assert((await (await http(`/admin/ventas?fecha=${date}`, { cookie: admin })).text()).includes(reminderHref));
+assert.equal((await reminderDestination(admin, sale.id)).pathname, `/admin/pedidos/${sale.id}`);
 const inventoryBeforeVoid = await get("/api/admin/inventario", admin);
 const pay = afterPayment.pagos[0];
 const voidPath = `${orderPath}/pagos/${pay.id}/anular`;
@@ -227,6 +248,7 @@ assert(voidLinks[0].searchParams.get("text").includes("45.000"));
 assert((await (await http(historyPage, { cookie: admin })).text()).includes("Anulado"));
 assert.equal(afterVoid.cobrado, beforePayment.cobrado);
 assert.equal(afterVoid.total_vendido, afterDelivery.total_vendido);
+assert((await reminderDestination(admin)).searchParams.get("text").includes("45.000"));
 assert.deepEqual(await get("/api/admin/inventario", admin), inventoryBeforeVoid);
 assert.match(await (await http(`/admin/pedidos/${order.id}`, { cookie: admin })).text(), /Abono de prueba/);
 const replacement = await (await http(`${orderPath}/pagos`, {
@@ -235,6 +257,8 @@ const replacement = await (await http(`${orderPath}/pagos`, {
 assert.equal(replacement.estado_pago, "pagado");
 assert.equal(Number(replacement.saldo), 0);
 const paid = await get(historyPath, admin);
+assert(!(await (await http(historyPage, { cookie: admin })).text()).includes(reminderHref));
+assert.equal((await reminderDestination(admin)).pathname, `/admin/pedidos/${order.id}`);
 assert.equal(Number(paid.abonado), 45000);
 assert.equal(Number(paid.pendiente), 0);
 assert.equal(paid.pedidos.find(p => p.id === order.id).pagos.length, 2);
@@ -299,6 +323,8 @@ const cancelledPath = `/api/admin/pedidos/${cancelledOrder.id}`;
 await http(cancelledPath + "/pagos", post(admin, { monto: 8000, forma_pago: "efectivo", fecha: date }, 201));
 await http(cancelledPath + "/estado", { method: "PATCH", cookie: admin, json: { estado: "cancelado", motivo_cancelacion: "Prueba de historial" } });
 const cancelledHistory = await get(`/api/admin/clientes/${manual.id}/historial`, admin);
+assert.equal((await reminderDestination(admin, cancelledOrder.id)).pathname, `/admin/pedidos/${cancelledOrder.id}`);
+assert(!(await (await http(`/admin/pedidos/${cancelledOrder.id}`, { cookie: admin })).text()).includes("/recordatorio"));
 assert.equal(Number(cancelledHistory.pagos_cancelados), 8000);
 assert.equal(Number(cancelledHistory.pendiente), 0);
 assert.equal(Number(cancelledHistory.abonado), 0);
