@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomInt } from "node:crypto";
 import { existsSync } from "node:fs";
 import sharp from "sharp";
+import { filterCustomers, displayPhone } from "../frontend/app/admin/clientes/directory.ts";
 
 if (process.env.TALLER_SMOKE_LOCAL !== "1") {
   throw new Error("Activa TALLER_SMOKE_LOCAL=1 solo con la instancia local conectada a una base de prueba. Este recorrido crea datos.");
@@ -204,6 +205,15 @@ const directory = await get("/api/admin/clientes", admin);
 assert.equal(directory.find(c => c.id === manual.id).correo, null);
 const directoryHtml = await (await http("/admin/clientes", { cookie: admin })).text();
 assert(directoryHtml.includes(`<small>${updated.correo}</small>`));
+assert(directoryHtml.includes(`<small>${displayPhone(updated.telefono)}</small>`));
+assert(directoryHtml.includes('type="search"'));
+const contacts = [card, manual];
+assert.deepEqual(filterCustomers(contacts, " ACTUALIZADO "), contacts);
+assert.deepEqual(filterCustomers(contacts, updated.correo.toUpperCase()), [card]);
+assert.deepEqual(filterCustomers(contacts, displayPhone(updated.telefono)), [card]);
+assert.deepEqual(filterCustomers(contacts, manual.telefono.slice(-10)), [manual]);
+assert.deepEqual(filterCustomers(contacts, "inexistente@example.test"), []);
+assert.deepEqual(filterCustomers(contacts, ""), contacts);
 assert(!directoryHtml.includes(original.correo));
 await http("/api/auth/login", { ...login(original.correo, actual), status: 401 });
 const other = await session("/api/auth/login", login(edit.correo, actual));

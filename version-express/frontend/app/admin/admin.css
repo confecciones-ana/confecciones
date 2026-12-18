@@ -77,6 +77,9 @@
 .admin-frame small { display: block; color: var(--admin-muted); font-weight: 500; }
 .admin-client-contact { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
 .admin-client-contact small { font-size: .925rem; }
+.admin-client-search { position: relative; min-width: 0; }
+.admin-client-search svg { position: absolute; top: 50%; left: .85rem; transform: translateY(-50%); color: var(--admin-muted); pointer-events: none; }
+.admin-client-search input[type=search] { padding-left: 2.65rem; background: #fff; border-color: var(--admin-line); }
 .admin-inbox { display: grid; grid-template-columns: minmax(16rem, .8fr) minmax(0, 1.6fr); gap: 1rem; align-items: start; }
 .admin-inbox-list a { display: flex; justify-content: space-between; align-items: center; min-height: 56px; gap: .45rem; padding: .65rem; border: 1px solid var(--admin-line); border-radius: .6rem; }
 .admin-inbox-list a[aria-current] { background: var(--admin-tint); }
