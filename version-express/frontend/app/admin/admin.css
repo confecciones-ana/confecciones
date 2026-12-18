@@ -77,6 +77,23 @@
 .admin-frame small { display: block; color: var(--admin-muted); font-weight: 500; }
 .admin-client-contact { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
 .admin-client-contact small { font-size: .925rem; }
+.admin-client-contact > span { display: inline-flex; align-items: center; gap: .2rem; font-size: .9rem; font-weight: 700; margin-top: .3rem; }
+.admin-client-contact:hover > span { text-decoration: underline; }
+.admin-history-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; }
+.admin-history-summary .admin-metric { min-height: auto; grid-template-columns: minmax(0, 1fr); }
+.admin-history-summary strong { font-size: clamp(1.1rem, 2vw, 1.65rem); line-height: 1.25; overflow-wrap: anywhere; }
+.admin-history-order { overflow-wrap: anywhere; }
+.admin-history-order .admin-fields { background: var(--admin-paper); padding: .85rem; border-radius: .65rem; }
+.admin-history-order h3 { font-size: 1rem; }
+.admin-history-order .admin-list { gap: 0; }
+@media (max-width: 1050px) {
+  .admin-history-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .admin-history-summary .admin-metric { padding: .7rem; }
+  .admin-history-order .admin-fields { grid-template-columns: minmax(0,1fr); }
+  .admin-history-order .admin-fields > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem; }
+}
 .admin-client-search { position: relative; min-width: 0; }
 .admin-client-search svg { position: absolute; top: 50%; left: .85rem; transform: translateY(-50%); color: var(--admin-muted); pointer-events: none; }
 .admin-client-search input[type=search] { padding-left: 2.65rem; background: #fff; border-color: var(--admin-line); }

@@ -115,15 +115,52 @@ dashboard.get("/ventas", async (req, res) => {
   res.json({ ...report, pagina: page, hay_mas: page * salesPageSize < report.cantidad });
 });
 
-const details = `${orderProjection},
+const orderLinesAndPayments = `
   coalesce((select jsonb_agg(jsonb_build_object('id',i.id::text,'producto_id',i.producto_id::text,'descripcion',i.descripcion,
     'cantidad',i.cantidad,'precio_unitario',i.precio_unitario::text) order by i.id) from pedido_items i where i.pedido_id=p.id),'[]') items,
-  coalesce((select jsonb_agg(jsonb_build_object('id',a.id::text,'url','/api/media/pedidos/'||a.id::text) order by a.id)
-    from pedido_adjuntos a where a.pedido_id=p.id),'[]') adjuntos,
   coalesce((select jsonb_agg(jsonb_build_object('id',g.id::text,'monto',g.monto::text,'forma_pago',g.forma_pago,
     'fecha',g.fecha,'nota',g.nota,'usuario_id',g.usuario_id,'motivo_anulacion',a.motivo,'anulado_en',a.creada_en,
     'anulado_por',u.nombre) order by g.fecha desc,g.id desc) from pagos g left join pagos_anulaciones a on a.pago_id=g.id
     left join usuarios u on u.id=a.usuario_id where g.pedido_id=p.id),'[]') pagos`;
+
+const details = `${orderProjection}, ${orderLinesAndPayments},
+  coalesce((select jsonb_agg(jsonb_build_object('id',a.id::text,'url','/api/media/pedidos/'||a.id::text) order by a.id)
+    from pedido_adjuntos a where a.pedido_id=p.id),'[]') adjuntos`;
+
+adminCustomers.get("/:id/historial", async (req, res) => {
+  const customerId = id.parse(req.params.id);
+  const page = optionalFilter(z.coerce.number().int().min(1).max(10_000), req.query.pagina) ?? 1;
+  const size = 20;
+  // El saldo de cada pedido ya descuenta exclusivamente pagos vigentes.
+  const { rows: [history] } = await db.query(`with historial as (
+    select id,numero,tipo,descripcion,fecha_recibido,fecha_entrega_real,estado,estado_pago,total,saldo
+    from pedidos where cliente_id=$1
+  ), resumen as (
+    select count(*)::int cantidad,
+      coalesce(sum(total) filter (where estado<>'cancelado' and (tipo='venta_directa' or estado='entregado')),0)::text comprado,
+      coalesce(sum(total) filter (where tipo='encargo' and estado not in ('cancelado','entregado')),0)::text encargos_en_curso,
+      coalesce(sum(total-saldo) filter (where estado<>'cancelado'),0)::text abonado,
+      coalesce(sum(saldo) filter (where estado<>'cancelado'),0)::text pendiente,
+      coalesce(sum(total-saldo) filter (where estado='cancelado'),0)::text pagos_cancelados
+    from historial
+  ), pagina as (
+    select * from historial order by fecha_recibido desc,id desc limit $2 offset $3
+  ), detalle as (
+    select p.id,p.numero,p.tipo,p.descripcion,p.fecha_recibido,p.fecha_entrega_real,p.estado,p.estado_pago,
+      p.total::text total,(p.total-p.saldo)::text abonado,
+      (case when p.estado='cancelado' then 0 else p.saldo end)::text saldo,
+      ${orderLinesAndPayments}
+    from pagina p
+  )
+  select c.id,c.nombre,c.telefono,u.correo,resumen.*,
+    coalesce((select jsonb_agg(to_jsonb(d) || jsonb_build_object('id',d.id::text)
+      order by d.fecha_recibido desc,d.id desc) from detalle d),'[]') pedidos
+  from clientes c cross join resumen
+  left join usuarios u on u.id=c.usuario_id and u.rol='cliente' where c.id=$1`,
+  [customerId, size, (page - 1) * size]);
+  rowOr404(history, "El cliente");
+  res.json({ ...history, pagina: page, hay_mas: page * size < history.cantidad });
+});
 
 async function readOrder(key: string) {
   const { rows: [order] } = await db.query(`select ${details} ${orderFrom} where p.id=$1`, [key]);

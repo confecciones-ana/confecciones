@@ -110,6 +110,21 @@ const afterPayment = await (await http(`${orderPath}/pagos`, {
 })).json();
 assert.equal(afterPayment.estado_pago, "abono");
 assert.equal(Number(afterPayment.saldo), 25000);
+const historyPath = `/api/admin/clientes/${order.cliente_id}/historial`;
+const historyPage = `/admin/clientes/${order.cliente_id}`;
+await http(historyPath, { status: 401 });
+await http(historyPath, { cookie: customer, status: 403 });
+await http("/api/admin/clientes/9223372036854775807/historial", { cookie: admin, status: 404 });
+const partial = await get(historyPath, admin);
+assert.equal(partial.cantidad, 1);
+assert.equal(Number(partial.comprado), 0);
+assert.equal(Number(partial.encargos_en_curso), 45000);
+assert.equal(Number(partial.abonado), 20000);
+assert.equal(Number(partial.pendiente), 25000);
+assert.equal(partial.pedidos[0].pagos[0].forma_pago, "nequi");
+assert.equal(partial.pedidos[0].pagos[0].fecha, date);
+const partialHtml = await (await http(historyPage, { cookie: admin })).text();
+assert(partialHtml.includes(order.numero) && partialHtml.includes("Nequi") && partialHtml.includes("25.000"));
 const beforeSale = await get(salesPath, admin);
 assert.equal(Number(beforeSale.cobrado), Number(beforePayment.cobrado) + 20000);
 assert.equal(beforeSale.total_vendido, beforePayment.total_vendido);
@@ -123,6 +138,10 @@ const sale = await (await http("/api/admin/pedidos", {
 })).json();
 const inventory = async () => (await get("/api/admin/inventario", admin)).productos.find(({ id }) => id === product.id).stock_actual;
 assert.equal(await inventory(), stock - 1);
+const withSale = await get(historyPath, admin);
+assert.equal(Number(withSale.comprado), Number(sale.total));
+assert.equal(Number(withSale.pendiente), 25000 + Number(sale.total));
+assert.equal(withSale.pedidos.find(p => p.id === sale.id).items[0].producto_id, product.id);
 const afterSale = await get(salesPath, admin);
 assert.equal(afterSale.cantidad, beforeSale.cantidad + 1);
 assert.equal(Number(afterSale.total_vendido), Number(beforeSale.total_vendido) + Number(sale.total));
@@ -155,6 +174,14 @@ for (const result of results) {
   assert.equal(result.pagos[0].motivo_anulacion, "Abono de prueba");
 }
 const afterVoid = await get(salesPath, admin);
+const voidHistory = await get(historyPath, admin);
+assert.equal(Number(voidHistory.comprado), 45000);
+assert.equal(Number(voidHistory.encargos_en_curso), 0);
+assert.equal(Number(voidHistory.abonado), 0);
+assert.equal(Number(voidHistory.pendiente), 45000);
+assert.equal(Number(voidHistory.pedidos.find(p => p.id === sale.id).saldo), 0);
+assert(voidHistory.pedidos.find(p => p.id === order.id).pagos[0].anulado_en);
+assert((await (await http(historyPage, { cookie: admin })).text()).includes("Anulado"));
 assert.equal(afterVoid.cobrado, beforePayment.cobrado);
 assert.equal(afterVoid.total_vendido, afterDelivery.total_vendido);
 assert.deepEqual(await get("/api/admin/inventario", admin), inventoryBeforeVoid);
@@ -164,6 +191,10 @@ const replacement = await (await http(`${orderPath}/pagos`, {
 })).json();
 assert.equal(replacement.estado_pago, "pagado");
 assert.equal(Number(replacement.saldo), 0);
+const paid = await get(historyPath, admin);
+assert.equal(Number(paid.abonado), 45000);
+assert.equal(Number(paid.pendiente), 0);
+assert.equal(paid.pedidos.find(p => p.id === order.id).pagos.length, 2);
 const customerHistory = await get("/api/solicitudes/mias", customer);
 assert.equal(customerHistory.find(({ id }) => id === request.id).estado, "aceptada");
 assert.match(await (await http(`/admin/solicitudes?id=${request.id}`, { cookie: admin })).text(), new RegExp(request.numero));
@@ -204,6 +235,25 @@ const manual = await (await http("/api/admin/clientes", post(admin, {
 const directory = await get("/api/admin/clientes", admin);
 assert.equal(directory.find(c => c.id === manual.id).correo, null);
 const directoryHtml = await (await http("/admin/clientes", { cookie: admin })).text();
+assert(directoryHtml.includes(`href="${historyPage}"`));
+const emptyHistory = await get(`/api/admin/clientes/${manual.id}/historial`, admin);
+assert.equal(emptyHistory.nombre, edit.nombre);
+assert.equal(emptyHistory.cantidad, 0);
+assert.equal(Number(emptyHistory.pendiente), 0);
+assert.deepEqual(emptyHistory.pedidos, []);
+assert.equal((await get(historyPath, admin)).nombre, edit.nombre);
+const cancelledOrder = await (await http("/api/admin/pedidos", post(admin, {
+  cliente_id: manual.id, tipo: "encargo", descripcion: "Ajuste de prueba", total: 30000, fecha_requerida: date,
+}, 201))).json();
+const cancelledPath = `/api/admin/pedidos/${cancelledOrder.id}`;
+await http(cancelledPath + "/pagos", post(admin, { monto: 8000, forma_pago: "efectivo", fecha: date }, 201));
+await http(cancelledPath + "/estado", { method: "PATCH", cookie: admin, json: { estado: "cancelado", motivo_cancelacion: "Prueba de historial" } });
+const cancelledHistory = await get(`/api/admin/clientes/${manual.id}/historial`, admin);
+assert.equal(Number(cancelledHistory.pagos_cancelados), 8000);
+assert.equal(Number(cancelledHistory.pendiente), 0);
+assert.equal(Number(cancelledHistory.abonado), 0);
+assert.equal(Number((await get(historyPath, admin)).abonado), 45000);
+console.log("Historial verificado con venta, encargo, cancelación, abono parcial, anulación y saldo pagado.");
 assert(directoryHtml.includes(`<small>${updated.correo}</small>`));
 assert(directoryHtml.includes(`<small>${displayPhone(updated.telefono)}</small>`));
 assert(directoryHtml.includes('type="search"'));

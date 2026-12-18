@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Search } from "lucide-react";
+import Link from "next/link";
+import { ChevronRight, Search } from "lucide-react";
 import { waLink } from "../format";
 import type { Customer } from "../types";
 import { displayPhone, filterCustomers } from "./directory";
@@ -24,12 +25,13 @@ export function CustomerDirectory({ clients }: { clients: Customer[] }) {
     <ul className="admin-list">{results.map(client => {
       const href = waLink(client.telefono, "Hola, te escribimos del Taller de Doña Ana.");
       return <li key={client.id}>
-        <div className="admin-client-contact">
+        <Link className="admin-client-contact" href={`/admin/clientes/${client.id}`} prefetch={false}>
           <strong>{client.nombre}</strong>
           {client.correo && <small>{client.correo}</small>}
           <small>{displayPhone(client.telefono)}</small>
           {client.direccion && <small>{client.direccion}</small>}
-        </div>
+          <span>Ver historial <ChevronRight size={16} aria-hidden="true" /></span>
+        </Link>
         {href && <a className="button secondary" href={href} target="_blank" rel="noreferrer">WhatsApp</a>}
       </li>;
     })}</ul>
