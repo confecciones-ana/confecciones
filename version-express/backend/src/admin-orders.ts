@@ -65,7 +65,12 @@ const customerFields = z.object({ nombre: requiredText(120), telefono: phone, di
 
 adminCustomers.get("/", async (req, res) => {
   const q = z.string().trim().max(120).default("").parse(req.query.q);
-  res.json((await db.query("select * from clientes where strpos(lower(nombre||' '||telefono),lower($1))>0 order by nombre,id", [q])).rows);
+  const { rows } = await db.query(`select c.*, u.correo
+    from clientes c
+    left join usuarios u on u.id = c.usuario_id and u.rol = 'cliente'
+    where strpos(lower(c.nombre || ' ' || c.telefono), lower($1)) > 0
+    order by c.nombre, c.id`, [q]);
+  res.json(rows);
 });
 
 adminCustomers.post("/", async (req, res) => {

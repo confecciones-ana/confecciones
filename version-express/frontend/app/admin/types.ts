@@ -25,7 +25,7 @@ export type Movement = {
   id: Id; producto_id: Id; producto?: string; tipo: string; cantidad: number; motivo: string;
   saldo_anterior: number; saldo_nuevo: number; fecha_hora: string;
 };
-export type Customer = { id: Id; nombre: string; telefono: string; direccion?: string; notas?: string };
+export type Customer = { id: Id; nombre: string; telefono: string; correo: string | null; direccion?: string; notas?: string };
 export type OrderItem = { id: Id; producto_id: Id | null; descripcion: string; cantidad: number; precio_unitario: string };
 export type Payment = { id: Id; monto: string; forma_pago: string; fecha: string; nota: string;
   anulado_en?: string | null; motivo_anulacion?: string | null; anulado_por?: string | null };

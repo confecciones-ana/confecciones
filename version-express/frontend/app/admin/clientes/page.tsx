@@ -15,7 +15,12 @@ export default async function Clients() {
       {!clients.length && <p className="muted">Aún no hay clientes registrados.</p>}
       <ul className="admin-list">{clients.map((client) => {
         const href = waLink(client.telefono, "Hola, te escribimos del Taller de Doña Ana.");
-        return <li key={client.id}><div><strong>{client.nombre}</strong><small>{client.direccion}</small></div>
+        return <li key={client.id}>
+          <div className="admin-client-contact">
+            <strong>{client.nombre}</strong>
+            {client.correo && <small>{client.correo}</small>}
+            {client.direccion && <small>{client.direccion}</small>}
+          </div>
           {href ? <a className="button secondary" href={href} target="_blank" rel="noreferrer">WhatsApp</a> : <span>{client.telefono}</span>}
         </li>;
       })}</ul>

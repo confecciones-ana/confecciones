@@ -175,6 +175,9 @@ console.log(`Flujo verificado: catálogo, fechas, solicitudes, ventas, abonos y 
 
 // Perfil de una cuenta ficticia con solicitudes previas.
 const original = await get("/api/auth/me", customer);
+await http("/api/admin/clientes", { status: 401 });
+await http("/api/admin/clientes", { cookie: customer, status: 403 });
+assert.equal((await get("/api/admin/clientes", admin)).find(c => c.usuario_id === original.id).correo, original.correo);
 const actual = `Prueba-${suffix}!`;
 const edit = { accion: "datos", nombre: "Cliente actualizado", telefono: `301${randomInt(1000000,9999999)}`, correo: `nuevo-${suffix}@example.test`, actual };
 const profile = "/api/auth/profile";
@@ -193,6 +196,15 @@ assert.deepEqual(updated, { ...original, nombre: edit.nombre, telefono: "57" + e
 const card = (await get("/api/admin/clientes?q=" + edit.telefono, admin)).find(c => c.usuario_id === original.id);
 assert.equal(card.nombre, edit.nombre);
 assert.equal(card.telefono, updated.telefono);
+assert.equal(card.correo, updated.correo);
+const manual = await (await http("/api/admin/clientes", post(admin, {
+  nombre: edit.nombre, telefono: `302${randomInt(1000000,9999999)}`,
+}, 201))).json();
+const directory = await get("/api/admin/clientes", admin);
+assert.equal(directory.find(c => c.id === manual.id).correo, null);
+const directoryHtml = await (await http("/admin/clientes", { cookie: admin })).text();
+assert(directoryHtml.includes(`<small>${updated.correo}</small>`));
+assert(!directoryHtml.includes(original.correo));
 await http("/api/auth/login", { ...login(original.correo, actual), status: 401 });
 const other = await session("/api/auth/login", login(edit.correo, actual));
 assert.match(await (await http("/perfil", {cookie: other})).text(), /Cliente actualizado/);
