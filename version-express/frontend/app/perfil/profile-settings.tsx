@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { ChevronRight, KeyRound, ShieldCheck, UserRound } from "lucide-react";
+import { ChevronRight, KeyRound, ShoppingBag, ShieldCheck, UserRound } from "lucide-react";
 import type { SessionUser } from "@/lib/api";
 import { PasswordField } from "../customer/password-field";
 
@@ -70,6 +70,9 @@ export function ProfileSettings({ user }: { user: SessionUser }) {
 
   return <div className="profile-layout">
     <nav aria-label="Ajustes de mi perfil">
+      <Link href="/perfil/pedidos" prefetch={false}>
+        <ShoppingBag size={20} aria-hidden="true" />Mis pedidos<ChevronRight size={17} aria-hidden="true" />
+      </Link>
       {sections.map(item => <button key={item.id} type="button" aria-pressed={item === section} disabled={busy}
         onClick={() => select(item)}>
         <item.icon size={20} aria-hidden="true" />{item.title}<ChevronRight size={17} aria-hidden="true" />

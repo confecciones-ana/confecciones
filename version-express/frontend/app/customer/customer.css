@@ -63,11 +63,11 @@
 .profile > h1 { margin-bottom: 1.25rem; }
 .profile-layout { display: grid; grid-template-columns: 17rem minmax(0,1fr); gap: 1.5rem; align-items: start; }
 .profile-layout nav { display: grid; gap: .3rem; }
-.profile-layout nav button {
+.profile-layout nav :is(button, a) {
   display: grid; grid-template-columns: auto 1fr auto; gap: .6rem; align-items: center;
   padding: .85rem; text-align: left; font-weight: 650; border-radius: .7rem;
 }
-.profile-layout nav button:is(:hover,[aria-pressed=true]) { background: var(--secondary); color: var(--primary); }
+.profile-layout nav :is(button, a):is(:hover,[aria-pressed=true]) { background: var(--secondary); color: var(--primary); }
 .profile-layout h2 { font-weight: 750; font-size: 1.25rem; margin-bottom: 1.2rem; }
 .profile-layout .customer-link { justify-self: center; text-decoration: underline; }
 .profile-success { padding: .85rem; background: #e8efe6; color: #254332; border-radius: .6rem; }
@@ -75,7 +75,7 @@
 .profile-code { user-select: all; overflow-wrap: anywhere; padding: 1rem; background: var(--secondary); border-radius: .6rem; }
 @media (max-width: 720px) {
   .profile-layout { grid-template-columns: minmax(0,1fr); gap: 1rem; }
-  .profile-layout nav button { padding: .65rem .85rem; }
+  .profile-layout nav :is(button, a) { padding: .65rem .85rem; }
   .customer-header nav:has(.profile-link) { display: grid; width: 100%; grid-template-columns: 1fr 1fr; }
 }
 .customer-sign-out .error { position: absolute; z-index: 1; right: 0; width: 13rem; }

@@ -11,9 +11,7 @@ export function date(value?: string | null) {
 }
 
 export const requestStates = { enviada: "Enviada", en_conversacion: "En conversación", aceptada: "Aceptada", rechazada: "Rechazada" };
-export const orderStates = { pendiente: "Pendiente", confirmado: "Confirmado", en_proceso: "En proceso", listo: "Listo", entregado: "Entregado", cancelado: "Cancelado" };
-export const paymentStates = { pendiente: "Pendiente", abono: "Abonado", pagado: "Pagado" };
-export const paymentMethods = { efectivo: "Efectivo", transferencia: "Transferencia", nequi: "Nequi" };
+export { orderStates, paymentStates, paymentMethods } from "@/lib/order-labels";
 export const publicationStates = { publicado: "Publicado", oculto: "Oculto", baja: "De baja" };
 export const movementTypes = { entrada: "Entrada", salida: "Salida", ajuste: "Ajuste", venta: "Venta", cancelacion: "Cancelación" };
 const tones: Record<string, string> = {

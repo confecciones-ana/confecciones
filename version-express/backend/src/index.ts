@@ -3,7 +3,8 @@ import cors from "cors";
 import helmet from "helmet";
 import { adminBrand, adminCategories, adminProducts, adminUpload } from "./admin-catalog.js";
 import { adminCustomers, adminInventory, adminOrders, dashboard } from "./admin-orders.js";
-import { authRoutes, requireAdmin, requireAuth } from "./auth.js";
+import { authRoutes, requireAdmin, requireAuth, signedIn } from "./auth.js";
+import { orderHistory } from "./order-history.js";
 import { catalogRoutes, publicConfig } from "./catalog.js";
 import { config, frontendOrigin } from "./config.js";
 import { db } from "./db.js";
@@ -32,6 +33,11 @@ app.use("/api/auth", authRoutes);
 app.use("/api/config", publicConfig);
 app.use("/api/catalogo", catalogRoutes);
 app.use("/api/solicitudes", customerRequests);
+app.get("/api/pedidos/mios", requireAuth, async (req, res) => {
+  const user = signedIn(req);
+  if (user.rol !== "cliente") throw new HttpError(403, "Esta opción es exclusiva de clientes.");
+  res.json(await orderHistory({ userId: user.id }, req.query.pagina));
+});
 app.use("/api/media", mediaRoutes);
 
 const admin = express.Router();
