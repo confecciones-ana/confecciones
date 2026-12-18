@@ -2,6 +2,7 @@ import "dotenv/config";
 import { readFile } from "node:fs/promises";
 import bcrypt from "bcryptjs";
 import pg from "pg";
+import { syncDemoAdmin } from "./sync-demo-admin.mjs";
 import { z } from "zod";
 
 const url = process.env.DATABASE_URL;
@@ -77,8 +78,20 @@ try {
   const installed = await once("001-esquema", async () => client.query(await sqlFile(schema)));
   await once("002-anulaciones-pagos", async () => client.query(await sqlFile(paymentVoids)));
   const seeded = demo && await once("001-demo", seedDemo);
+  let syncResult;
+  if (demo && process.env.TALLER_DEMO === "1" && process.env.NODE_ENV === "production") {
+    const value = process.env.DEMO_ADMIN_PASSWORD ?? "";
+    if (value.length < 16 || Buffer.byteLength(value) > 72 || value === process.env.DEMO_CUSTOMER_PASSWORD) {
+      console.warn("Sin sincronizar: DEMO_ADMIN_PASSWORD debe ser distinta de la del cliente, de 16 caracteres o más y hasta 72 bytes.");
+    } else {
+      await once("002-demo-admin", async () => {
+        syncResult = await syncDemoAdmin(client, value);
+      });
+    }
+  }
   const adminCreated = admin && await createAdmin();
   await client.query("commit");
+  if (syncResult) console.log(syncResult);
   console.log(installed ? "Esquema aplicado." : "Esquema al día.");
   if (demo) console.log(seeded ? "Datos de demostración cargados." : "La demostración ya estaba cargada.");
   if (admin) console.log(adminCreated ? "Cuenta de administradora creada." : "La cuenta de administradora ya estaba activa.");
