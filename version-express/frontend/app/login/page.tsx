@@ -15,7 +15,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <AuthForm mode="login" admin={destino === "admin"} />
       <div className="login-links">
         <p><Link href="/recuperar">¿Olvidaste tu contraseña?</Link></p>
-        <p>¿Primera vez en el taller? <Link href="/registro">Crea tu cuenta</Link></p>
+        <p>¿Primera vez en el taller?<br /><Link href="/registro">Crea tu cuenta</Link></p>
       </div>
     </section>
   </main></>;
