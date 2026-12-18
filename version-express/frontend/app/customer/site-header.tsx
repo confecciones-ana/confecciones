@@ -1,12 +1,14 @@
 import Link from "next/link";
+import { CircleUserRound } from "lucide-react";
+import { session } from "@/lib/api";
 import { getBrand } from "@/lib/customer";
 import { SignOut } from "./sign-out";
 
 export async function SiteHeader({ active, authenticated = false }: {
-  active?: "catalogo" | "solicitudes";
+  active?: "catalogo" | "solicitudes" | "perfil";
   authenticated?: boolean;
 }) {
-  const brand = await getBrand();
+  const [brand, user] = await Promise.all([getBrand(), authenticated ? session() : null]);
   return <header className="customer-header">
     <div className="shell customer-header-inner">
       <Link className="customer-wordmark" href={authenticated ? "/catalogo" : "/"}>
@@ -19,6 +21,9 @@ export async function SiteHeader({ active, authenticated = false }: {
         <Link className="customer-link" href="/catalogo" aria-current={active === "catalogo" ? "page" : undefined}>Catálogo</Link>
         {authenticated ? <>
           <Link className="customer-link" href="/mis-solicitudes" aria-current={active === "solicitudes" ? "page" : undefined}>Mis solicitudes</Link>
+          {user?.rol === "cliente" && <Link className="customer-link profile-link" href="/perfil" aria-current={active === "perfil" ? "page" : undefined}>
+            <CircleUserRound size={19} aria-hidden="true" />Mi perfil
+          </Link>}
           <SignOut />
         </> : <Link className="customer-link" href="/login">Iniciar sesión</Link>}
       </nav>

@@ -172,3 +172,44 @@ for (const optionalDate of [calendarDay(90), ""]) {
     json: { descripcion: "Verificación de fecha permitida", fecha_deseada: optionalDate } });
 }
 console.log(`Flujo verificado: catálogo, fechas, solicitudes, ventas, abonos y anulación sin movimientos de inventario (${order.numero}).`);
+
+// Perfil de una cuenta ficticia con solicitudes previas.
+const original = await get("/api/auth/me", customer);
+const actual = `Prueba-${suffix}!`;
+const edit = { accion: "datos", nombre: "Cliente actualizado", telefono: `301${randomInt(1000000,9999999)}`, correo: `nuevo-${suffix}@example.test`, actual };
+const profile = "/api/auth/profile";
+const post = (cookie, json, status = 200) => ({ method: "POST", cookie, json, status });
+await http(profile, post(null, edit, 401));
+await http(profile, post(admin, edit, 403));
+await http(profile, post(customer, { ...edit, actual: "incorrecta" }, 403));
+await http(profile, post(customer, { ...edit, rol: "administradora" }, 400));
+await http(profile, post(customer, { ...edit, correo: "admin@donaana.com" }, 409));
+await http(profile, post(customer, { ...edit, telefono: "3000000101" }, 409));
+assert.deepEqual(await get("/api/auth/me", customer), original);
+const edited = await session(profile, post(customer, edit));
+await http("/api/auth/me", { cookie: customer, status: 401 });
+const updated = await get("/api/auth/me", edited);
+assert.deepEqual(updated, { ...original, nombre: edit.nombre, telefono: "57" + edit.telefono, correo: edit.correo });
+const card = (await get("/api/admin/clientes?q=" + edit.telefono, admin)).find(c => c.usuario_id === original.id);
+assert.equal(card.nombre, edit.nombre);
+assert.equal(card.telefono, updated.telefono);
+await http("/api/auth/login", { ...login(original.correo, actual), status: 401 });
+const other = await session("/api/auth/login", login(edit.correo, actual));
+assert.match(await (await http("/perfil", {cookie: other})).text(), /Cliente actualizado/);
+const generate = async (cookie, actual) => (await (await http(profile, post(cookie, { accion: "codigo", actual }))).json()).codigo;
+const firstCode = await generate(other, actual);
+const nueva = `Nueva-${suffix}!`;
+const changed = await session(profile, post(edited, { accion: "clave", actual, nueva }));
+await http("/api/auth/me", { cookie: other, status: 401 });
+await http("/api/auth/login", { ...login(edit.correo, actual), status: 401 });
+const reset = (codigo, status) => http("/api/auth/reset-password", post(null, { correo: edit.correo, codigo, contrasena: actual }, status));
+await reset(firstCode, 400);
+const secondCode = await generate(changed, nueva);
+const validCode = await generate(changed, nueva);
+await reset(secondCode, 400);
+await reset(validCode, 200);
+await reset(validCode, 400);
+await http("/api/auth/me", { cookie: changed, status: 401 });
+const restored = await session("/api/auth/login", login(edit.correo, actual));
+assert((await get("/api/solicitudes/mias", restored)).some(item => item.id === request.id));
+console.log("Perfil, ficha del taller, sesiones y recuperación de un solo uso verificados.");

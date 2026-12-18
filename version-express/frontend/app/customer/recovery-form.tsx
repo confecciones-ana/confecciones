@@ -2,8 +2,11 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
+import { PasswordField } from "./password-field";
 
-export function RecoveryForm({ token }: { token?: string }) {
+export function RecoveryForm({ token, emailEnabled = true }: { token?: string; emailEnabled?: boolean }) {
+  const [useCode, setUseCode] = useState(!emailEnabled);
+  const resetting = Boolean(token) || useCode;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -13,14 +16,21 @@ export function RecoveryForm({ token }: { token?: string }) {
     setBusy(true);
     setError("");
     const fields = new FormData(event.currentTarget);
-    const body = token ? { token, contrasena: fields.get("contrasena") } : { correo: fields.get("correo") };
-    if (token && fields.get("contrasena") !== fields.get("confirmacion")) {
+    if (useCode && !/^[a-f0-9]{32}$/i.test(String(fields.get("codigo")).replace(/[\s-]/g, ""))) {
+      setError("Escribe el código completo de 32 caracteres. Puedes incluir los guiones.");
+      setBusy(false);
+      return;
+    }
+    const body = token ? { token, contrasena: fields.get("contrasena") } : {
+      correo: fields.get("correo"), ...(useCode && { codigo: fields.get("codigo"), contrasena: fields.get("contrasena") }),
+    };
+    if (resetting && fields.get("contrasena") !== fields.get("confirmacion")) {
       setError("Las contraseñas no coinciden.");
       setBusy(false);
       return;
     }
     try {
-      const response = await fetch(`/api/auth/${token ? "reset-password" : "forgot-password"}`, {
+      const response = await fetch(`/api/auth/${resetting ? "reset-password" : "forgot-password"}`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
       });
       const result = await response.json();
@@ -33,13 +43,22 @@ export function RecoveryForm({ token }: { token?: string }) {
     }
   }
 
-  if (message) return <div className="customer-form"><p role="status">{message}</p><Link className="button secondary" href="/login">Volver a iniciar sesión</Link></div>;
+  if (message) return <p role="status">{message} {resetting && <Link href="/login">Iniciar sesión</Link>}</p>;
   return <form className="customer-form" onSubmit={submit}>
-    {token ? <>
-      <label>Nueva contraseña<input name="contrasena" type="password" autoComplete="new-password" required minLength={10} maxLength={72} /></label>
-      <label>Confirma la contraseña<input name="confirmacion" type="password" autoComplete="new-password" required minLength={10} maxLength={72} /></label>
-    </> : <label>Correo electrónico<input name="correo" type="email" autoComplete="email" required maxLength={254} /></label>}
+    {useCode && <p>Usa el código que guardaste en Mi perfil → Recuperación. Si no lo tienes
+      {emailEnabled ? ", solicita un enlace por correo." : ", contacta al taller para verificar tu identidad. El envío por correo no está habilitado."}</p>}
+    {!token && <label>Correo electrónico<input name="correo" type="email" autoComplete="email" required maxLength={254} /></label>}
+    {useCode && <label>Código de recuperación<input name="codigo" autoComplete="one-time-code" required maxLength={64} spellCheck={false} /></label>}
+    {resetting && <>
+      <p>Usa al menos 10 caracteres. Después de entrar, genera un nuevo código de recuperación.</p>
+      <PasswordField label="Nueva contraseña" name="contrasena" fresh />
+      <PasswordField label="Confirmar contraseña" name="confirmacion" fresh />
+    </>}
     {error && <p className="error" role="alert">{error}</p>}
-    <button className="button" disabled={busy}>{busy ? "Un momento…" : token ? "Guardar contraseña" : "Enviar enlace"}</button>
+    <button className="button" disabled={busy}>{busy ? "Un momento…" : resetting ? "Guardar contraseña" : "Enviar enlace"}</button>
+    {!token && emailEnabled && <button type="button" className="button secondary" disabled={busy}
+      onClick={() => { setUseCode(!useCode); setError(""); }}>
+      {useCode ? "Recibir enlace por correo" : "Usar mi código de recuperación"}
+    </button>}
   </form>;
 }

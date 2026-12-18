@@ -65,7 +65,7 @@ Para operar el taller con datos reales, usa el Blueprint de producción:
 
 1. Publica `version-express/` en una rama de revisión de tu repositorio. En Render, crea un Blueprint usando esa rama y la ruta `version-express/render.yaml`. El Blueprint declara un servicio web y una instancia PostgreSQL de pago conectados por la red privada. El paso anterior al despliegue ejecuta `npm run db:setup --workspace backend`. [Referencia de Render](https://render.com/docs/blueprint-spec)
 2. En Vercel, importa la misma rama, selecciona `version-express/frontend` como directorio raíz y habilita incluir archivos fuera de ese directorio para leer el archivo de dependencias del monorepo. Usa `cd .. && npm ci --include=dev` como comando de instalación y `npm run build` como comando de compilación. Guarda `API_BASE_URL` con la URL HTTPS de Render. [Configuración de monorepos en Vercel](https://vercel.com/docs/monorepos)
-3. En Render, configura `FRONTEND_URL` con el dominio final de Vercel, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `SMTP_URL` y `SMTP_FROM`. Render genera `JWT_SECRET` y conecta `DATABASE_URL` automáticamente. La recuperación de contraseña depende del SMTP y las imágenes de producción se conservan en Cloudinary.
+3. En Render, configura `FRONTEND_URL` con el dominio final de Vercel, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `SMTP_URL` y `SMTP_FROM`. Render genera `JWT_SECRET` y conecta `DATABASE_URL` automáticamente. El envío de enlaces de recuperación depende del SMTP y las imágenes de producción se conservan en Cloudinary.
 4. Crea la cuenta de propietaria en producción con `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` y, opcionalmente, `ADMIN_PHONE`, usando los valores del negocio y una contraseña propia de al menos 10 caracteres. Desde la Shell de Render, en el directorio de la aplicación, ejecuta:
 
 ```bash
@@ -75,3 +75,11 @@ npm run db:admin --workspace backend
 5. Verifica `/api/health`, entra por `/admin`, carga las prendas reales usando el panel y registra un cliente de prueba. Envía una solicitud con foto y verifica que aparezca en la bandeja, que se convierta una sola vez y que un abono actualice el saldo. Usa una base independiente para `db:seed`.
 
 Para trasladar datos desde TallerConfecciones, primero prepara una exportación y revisa equivalencias de usuarios, pedidos, pagos y archivos. Esta versión usa sus propias tablas y su propia autenticación.
+
+## Perfil y recuperación de clientes
+
+Para actualizar una instalación local ejecuta `npm run db:setup --workspace backend` desde `version-express`. La migración 003 agrega una columna para guardar el hash del código de recuperación. La demo también la aplica al iniciar.
+
+En **Mi perfil** el cliente confirma los cambios con su contraseña actual. Cambiar el correo o la contraseña cierra las demás sesiones e invalida los códigos y enlaces anteriores. El nuevo correo se usa de inmediato para iniciar sesión.
+
+Sin SMTP, el cliente debe generar y guardar previamente un código en **Mi perfil → Recuperación**. En **¿Olvidaste tu contraseña?** puede usarlo una sola vez junto con su correo. Generar otro invalida el anterior. Tras recuperar el acceso, debe generar un código nuevo. Sin código previo ni correo habilitado, la recuperación automática no está disponible.

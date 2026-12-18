@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { backendUrl, sessionCookie } from "@/lib/api";
 
 const uploadLimit = 4_000_000;
-const authPaths = ["/api/auth/login", "/api/auth/register"];
+const authPaths = ["/api/auth/login", "/api/auth/register", "/api/auth/profile"];
 
 async function proxy(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
   const { path } = await context.params;

@@ -13,6 +13,7 @@ export default async function RegisterPage() {
     <section className="panel">
       <h1>Crear mi cuenta</h1>
       <AuthForm mode="registro" />
+      <p>Al entrar, ve a <strong>Mi perfil → Recuperación</strong> y guarda tu código por si olvidas la contraseña.</p>
       <p>¿Ya tienes cuenta? <Link href="/login">Inicia sesión</Link></p>
     </section>
   </main></>;
